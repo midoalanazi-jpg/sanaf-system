@@ -431,15 +431,15 @@
                     </div>
                 </div>
 
-                <!-- خانات الملاحظات للمصروفات مباشرة بدون أي نوافذ منبثقة مزعجة -->
+                <!-- خانات الملاحظات للمصروفات -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-gray-50/80 p-3 rounded-2xl border border-gray-100">
                     <div>
-                        <label class="block text-gray-500 font-bold mb-1">بيان / ملاحظة مصروف الكاش (اختياري)</label>
-                        <input type="text" id="v2_s_expCashNote" placeholder="مثلاً: شراء سكر، منظفات، بنزين..." class="w-full p-2 bg-white border rounded-lg outline-none text-xs">
+                        <label id="lbl_expCashNote" class="block text-gray-700 font-bold mb-1">بيان / سبب مصروف الكاش</label>
+                        <input type="text" id="v2_s_expCashNote" placeholder="اكتب سبب مصروف الكاش..." class="w-full p-2 bg-white border rounded-lg outline-none text-xs transition-all">
                     </div>
                     <div>
-                        <label class="block text-gray-500 font-bold mb-1">بيان / ملاحظة مصروف الشبكة (اختياري)</label>
-                        <input type="text" id="v2_s_expCardNote" placeholder="مثلاً: فاتورة كهرباء، شراء أكياس، راتب..." class="w-full p-2 bg-white border rounded-lg outline-none text-xs">
+                        <label id="lbl_expCardNote" class="block text-gray-700 font-bold mb-1">بيان / سبب مصروف الشبكة</label>
+                        <input type="text" id="v2_s_expCardNote" placeholder="اكتب سبب مصروف الشبكة..." class="w-full p-2 bg-white border rounded-lg outline-none text-xs transition-all">
                     </div>
                 </div>
             </div>
@@ -1185,8 +1185,29 @@ function addV2SaleRow() {
     const debt = parseFloat(document.getElementById('v2_s_debt').value) || 0;
     const expCash = parseFloat(document.getElementById('v2_s_expCash').value) || 0;
     const expCard = parseFloat(document.getElementById('v2_s_expCard').value) || 0;
-    const expCashNote = (document.getElementById('v2_s_expCashNote').value || '').trim();
-    const expCardNote = (document.getElementById('v2_s_expCardNote').value || '').trim();
+    
+    const expCashInput = document.getElementById('v2_s_expCashNote');
+    const expCardInput = document.getElementById('v2_s_expCardNote');
+    const expCashNote = (expCashInput.value || '').trim();
+    const expCardNote = (expCardInput.value || '').trim();
+
+    // إعادة تعيين حدود حقول الملاحظات
+    expCashInput.classList.remove('border-red-500', 'ring-2', 'ring-red-400', 'bg-red-50');
+    expCardInput.classList.remove('border-red-500', 'ring-2', 'ring-red-400', 'bg-red-50');
+
+    // التحقق الإلزامي: إذا أُدخل مصروف كاش، يجب كتابة البيان
+    if (expCash > 0 && !expCashNote) {
+        expCashInput.classList.add('border-red-500', 'ring-2', 'ring-red-400', 'bg-red-50');
+        expCashInput.focus();
+        return alert('يجب كتابة سبب / بيان مصروف الكاش!');
+    }
+
+    // التحقق الإلزامي: إذا أُدخل مصروف شبكة، يجب كتابة البيان
+    if (expCard > 0 && !expCardNote) {
+        expCardInput.classList.add('border-red-500', 'ring-2', 'ring-red-400', 'bg-red-50');
+        expCardInput.focus();
+        return alert('يجب كتابة سبب / بيان مصروف الشبكة!');
+    }
 
     const total = +(cash + card + transfer + debt).toFixed(2);
 
