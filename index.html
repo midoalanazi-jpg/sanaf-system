@@ -159,78 +159,43 @@
     <!-- ============================================================== -->
     <!-- 1. الشاشة الرئيسية لاختيار النظام (Gateway Selection View)     -->
     <!-- ============================================================== -->
-    <section id="gateway-view" class="view-section active min-h-screen flex flex-col justify-between p-4 md:p-10">
+    <section id="gateway-view" class="view-section active min-h-screen flex flex-col justify-between p-6 md:p-12">
         
-        <!-- Header -->
-        <header class="text-center pt-6 md:pt-12 animate__animated animate__fadeInDown">
-            <div class="inline-flex items-center gap-3 bg-white px-5 py-2.5 rounded-full shadow-sm border border-roast-200 mb-5">
-                <span class="text-2xl">☕</span>
-                <span class="font-bold tracking-wider text-roast-900 text-sm md:text-base">محمصة صنف | SANAF ROASTERY</span>
-                <span class="bg-amber-100 text-amber-900 text-xs px-2.5 py-0.5 rounded-full font-bold">بوابة الإدارة</span>
-            </div>
-            <h1 class="text-3xl md:text-5xl font-extrabold text-roast-950 mb-3 font-serif">منظومة الإدارة والمحاسبة الذكية</h1>
-            <p class="text-gray-600 max-w-xl mx-auto text-sm md:text-base leading-relaxed">
-                مرحباً بك! اختر النظام الذي ترغب في متابعته، النظام القديم محفوظ بالكامل بأرشيفه، والنظام الجديد مطوّر بالكامل بدون أخطاء.
-            </p>
+        <!-- Header: جرد محمصة صنف فقط -->
+        <header class="text-center pt-8 md:pt-16 animate__animated animate__fadeInDown">
+            <h1 class="text-4xl md:text-6xl font-black text-roast-950 font-serif tracking-wide">جرد محمصة صنف</h1>
         </header>
 
-        <!-- The Two Main Choice Cards (مع موشن فخم) -->
-        <main class="max-w-5xl mx-auto w-full py-10">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- البطاقتان: النظام القديم والنظام الجديد فقط -->
+        <main class="max-w-4xl mx-auto w-full py-8 flex-1 flex items-center justify-center">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
                 
-                <!-- البطاقة الأولى: النظام القديم (الأرشيف) -->
-                <div onclick="openOldSystem()" class="motion-card bg-white rounded-3xl p-8 border-2 border-roast-100 hover:border-amber-500 shadow-md cursor-pointer flex flex-col justify-between group">
-                    <div class="absolute top-0 right-0 w-24 h-24 bg-amber-50 rounded-bl-full -z-0 group-hover:scale-110 transition-transform"></div>
-                    <div class="relative z-10">
-                        <div class="flex items-center justify-between mb-6">
-                            <span class="motion-badge text-5xl bg-amber-50 p-4 rounded-2xl border border-amber-200">📜</span>
-                            <span class="bg-amber-100 text-amber-900 text-xs px-3 py-1 rounded-full font-bold">الأرشيف والمحفوظات</span>
-                        </div>
-                        <h2 class="text-2xl md:text-3xl font-bold text-roast-950 mb-3 group-hover:text-amber-700 transition-colors">النظام القديم</h2>
-                        <p class="text-gray-500 text-sm leading-relaxed mb-6">
-                            الاطلاع على سجلات المبيعات، الصندوق، الجرد، والمصروفات السابقة كما هي دون أي تعديل مع كامل محفوظات السحابة السابقة.
-                        </p>
-                        <div class="space-y-2 text-xs text-gray-600 bg-amber-50/60 p-4 rounded-xl border border-amber-100 mb-6">
-                            <div class="flex items-center gap-2"><span>🔒</span> <span>محفوظ كما هو 100% دون أي مساس</span></div>
-                            <div class="flex items-center gap-2"><span>📊</span> <span>يشمل السجلات السابقة وحركات الصندوق</span></div>
-                        </div>
+                <!-- البطاقة الأولى: النظام القديم -->
+                <button onclick="openOldSystem()" class="motion-card bg-white rounded-3xl p-12 md:p-16 border-2 border-roast-100 hover:border-amber-600 shadow-md cursor-pointer flex flex-col items-center justify-center text-center group transition-all">
+                    <div class="w-24 h-24 mb-6 bg-amber-50 rounded-3xl flex items-center justify-center text-5xl border border-amber-200 group-hover:scale-110 transition-transform">
+                        📜
                     </div>
-                    <button class="relative z-10 w-full py-3.5 px-6 rounded-2xl font-bold bg-amber-900 text-white group-hover:bg-amber-800 transition-all flex items-center justify-center gap-2 shadow-sm">
-                        <span>الدخول للنظام القديم</span>
-                        <span class="text-lg group-hover:translate-x-[-4px] transition-transform">←</span>
-                    </button>
-                </div>
+                    <h2 class="text-2xl md:text-3xl font-black text-roast-950 group-hover:text-amber-800 transition-colors">
+                        النظام القديم
+                    </h2>
+                </button>
 
-                <!-- البطاقة الثانية: النظام الجديد (الجيل الثاني v2) -->
-                <div onclick="openNewSystem()" class="motion-card bg-gradient-to-br from-white via-roast-50/40 to-white rounded-3xl p-8 border-2 border-roast-400 hover:border-roast-700 shadow-lg cursor-pointer flex flex-col justify-between group ring-4 ring-roast-100/60">
-                    <div class="absolute top-0 right-0 w-28 h-28 bg-roast-100 rounded-bl-full -z-0 group-hover:scale-110 transition-transform"></div>
-                    <div class="relative z-10">
-                        <div class="flex items-center justify-between mb-6">
-                            <span class="motion-badge text-5xl bg-roast-100 p-4 rounded-2xl border border-roast-300">🚀</span>
-                            <span class="bg-roast-700 text-white text-xs px-3.5 py-1 rounded-full font-bold shadow-sm">الجيل الثاني v2.0 (المطوّر)</span>
-                        </div>
-                        <h2 class="text-2xl md:text-3xl font-black text-roast-950 mb-3 group-hover:text-roast-700 transition-colors">النظام الجديد</h2>
-                        <p class="text-gray-600 text-sm leading-relaxed mb-6">
-                            نظام مبني من الصفر، سريع ودقيق، تم فيه إلغاء الصندوق المكرر، إضافة بطاقة أبو فهد، ومعالجة الرصيد السالب في الإدارة بالكامل.
-                        </p>
-                        <div class="space-y-2 text-xs text-gray-700 bg-white p-4 rounded-xl border border-roast-200 mb-6 shadow-sm">
-                            <div class="flex items-center gap-2 text-green-700 font-bold"><span>✅</span> <span>محاسبة دقيقة بدون رصيد سالب وبدون تكرار الصندوق</span></div>
-                            <div class="flex items-center gap-2 text-roast-900 font-bold"><span>👤</span> <span>بطاقة مستقلة لـ "أبو فهد" (برمز سري: 3337)</span></div>
-                            <div class="flex items-center gap-2 text-blue-700 font-bold"><span>💳</span> <span>تتبع ذكي لسداد الآجل وحفظه سحابياً ومحلياً</span></div>
-                        </div>
+                <!-- البطاقة الثانية: النظام الجديد -->
+                <button onclick="openNewSystem()" class="motion-card bg-white rounded-3xl p-12 md:p-16 border-2 border-roast-100 hover:border-roast-700 shadow-md cursor-pointer flex flex-col items-center justify-center text-center group transition-all">
+                    <div class="w-24 h-24 mb-6 bg-roast-50 rounded-3xl flex items-center justify-center text-5xl border border-roast-200 group-hover:scale-110 transition-transform">
+                        🚀
                     </div>
-                    <button class="relative z-10 w-full py-3.5 px-6 rounded-2xl font-black bg-gradient-to-r from-roast-800 to-roast-950 text-white group-hover:from-roast-700 group-hover:to-roast-900 transition-all flex items-center justify-center gap-2 shadow-md">
-                        <span>بدء تشغيل النظام الجديد</span>
-                        <span class="text-lg group-hover:translate-x-[-4px] transition-transform">✨</span>
-                    </button>
-                </div>
+                    <h2 class="text-2xl md:text-3xl font-black text-roast-950 group-hover:text-roast-800 transition-colors">
+                        النظام الجديد
+                    </h2>
+                </button>
 
             </div>
         </main>
 
         <!-- Footer -->
-        <footer class="text-center py-6 text-xs text-gray-400">
-            نظام جرد محمصة صنف © 2026 — مصمم بأعلى معايير الدقة والسرعة
+        <footer class="text-center py-4 text-xs text-gray-400">
+            محمصة صنف
         </footer>
     </section>
 
