@@ -3,1151 +3,2037 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظام إدارة المحمصة المتكامل</title>
+    <title>نظام إدارة محمصة صنف | SANAF ROASTERY</title>
+    <!-- Google Fonts: Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        roast: {
+                            50: '#fdf8f4',
+                            100: '#faede4',
+                            200: '#f4dbc9',
+                            300: '#eac0a3',
+                            400: '#dd9f79',
+                            500: '#d28256',
+                            600: '#c46944',
+                            700: '#a35037',
+                            800: '#844131',
+                            900: '#6c382b',
+                            950: '#3a1b15',
+                        }
+                    },
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Animate.css -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <!-- SheetJS (XLSX) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    
-    <!-- Firebase (Compat) for GitHub Pages -->
+    <!-- Firebase Compat -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
-        body { font-family: 'Tajawal', sans-serif; background-color: #fdfaf7; }
-        .page { display: none; }
-        .page.active { display: block; animation: fadeIn 0.4s; }
-        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        th { white-space: nowrap; }
-        .is-deleted { opacity: 0.2; grayscale: 100%; pointer-events: none; background-color: #f3f4f6 !important; color: #9ca3af !important; }
-        .is-deleted button { display: none; }
-        
-        /* ستايل الملاحظة عند تمرير الماوس */
-        .has-note { position: relative; cursor: help; background-color: #fffbeb !important; border-bottom: 2px dashed #f59e0b !important; }
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #faf6f0;
+            color: #2b1b17;
+            overflow-x: hidden;
+        }
+
+        /* Motion & Animations */
+        .motion-card {
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .motion-card:hover {
+            transform: translateY(-8px) scale(1.015);
+            box-shadow: 0 20px 35px -10px rgba(108, 56, 43, 0.18), 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .motion-badge {
+            transition: all 0.3s ease;
+        }
+        .motion-card:hover .motion-badge {
+            transform: scale(1.1) rotate(-3deg);
+        }
+
+        .pulse-live {
+            animation: pulse-ring 2s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        /* Views */
+        .view-section {
+            display: none;
+        }
+        .view-section.active {
+            display: block;
+            animation: fadeIn 0.35s ease-in-out;
+        }
+
+        /* Smooth Inputs */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Debt status styles */
+        .debt-unpaid {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+        .debt-paid-cash {
+            background-color: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+        .debt-paid-bank {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        /* Tooltip */
+        .has-note {
+            position: relative;
+            cursor: pointer;
+        }
         .has-note:hover::after {
             content: attr(data-note);
             position: absolute;
-            bottom: 100%;
+            bottom: 120%;
             left: 50%;
             transform: translateX(-50%);
-            background: #333;
+            background: #271810;
             color: #fff;
-            padding: 5px 10px;
+            padding: 6px 12px;
             border-radius: 8px;
-            font-size: 12px;
+            font-size: 11px;
             white-space: nowrap;
-            z-index: 50;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 100;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.25);
+            pointer-events: none;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1ede8;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d28256;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a35037;
         }
     </style>
 </head>
-<body class="text-gray-800">
+<body class="min-h-screen bg-[#faf6f0] text-gray-800 antialiased selection:bg-roast-200">
 
-    <section id="main-page" class="page active min-h-screen flex flex-col items-center justify-center p-6">
-        <div class="text-center mb-12 animate__animated animate__fadeInDown">
-            <h1 class="text-4xl font-bold text-amber-900 mb-2 font-serif italic border-b-4 border-amber-600 inline-block px-4">نظام جرد محمصة صنف</h1>
-            <p class="text-gray-600 mt-4 italic">الإدارة اليومية | مبيعات وصندوق وجرد</p>
-        </div>
+    <!-- ============================================================== -->
+    <!-- 1. الشاشة الرئيسية لاختيار النظام (Gateway Selection View)     -->
+    <!-- ============================================================== -->
+    <section id="gateway-view" class="view-section active min-h-screen flex flex-col justify-between p-4 md:p-10">
         
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full max-w-6xl">
-            <button onclick="showPage('sales-page')" class="group relative bg-white p-8 rounded-3xl shadow-sm border border-amber-100 hover:border-amber-500 transition-all hover:-translate-y-2">
-                <div class="text-5xl mb-4 transition-transform group-hover:scale-110">📊</div>
-                <h2 class="text-xl font-bold text-amber-900">المبيعات الإجمالية</h2>
-                <div class="absolute bottom-0 left-0 w-0 h-1.5 bg-amber-500 transition-all group-hover:w-full rounded-b-3xl"></div>
-            </button>
-
-            <button onclick="showPage('cash-page')" class="group relative bg-white p-8 rounded-3xl shadow-sm border border-amber-100 hover:border-amber-500 transition-all hover:-translate-y-2">
-                <div class="text-5xl mb-4 transition-transform group-hover:scale-110">💰</div>
-                <h2 class="text-xl font-bold text-amber-900">الصندوق</h2>
-                <div class="absolute bottom-0 left-0 w-0 h-1.5 bg-amber-600 transition-all group-hover:w-full rounded-b-3xl"></div>
-            </button>
-
-            <button onclick="showPage('items-page')" class="group relative bg-white p-8 rounded-3xl shadow-sm border border-amber-100 hover:border-amber-500 transition-all hover:-translate-y-2">
-                <div class="text-5xl mb-4 transition-transform group-hover:scale-110">📦</div>
-                <h2 class="text-xl font-bold text-amber-900">مبيعات الأصناف</h2>
-                <div class="absolute bottom-0 left-0 w-0 h-1.5 bg-amber-700 transition-all group-hover:w-full rounded-b-3xl"></div>
-            </button>
-
-            <button onclick="showPage('stock-page')" class="group relative bg-white p-8 rounded-3xl shadow-sm border border-amber-100 hover:border-amber-500 transition-all hover:-translate-y-2">
-                <div class="text-5xl mb-4 transition-transform group-hover:scale-110">🏢</div>
-                <h2 class="text-xl font-bold text-amber-900">المخزون</h2>
-                <div class="absolute bottom-0 left-0 w-0 h-1.5 bg-blue-600 transition-all group-hover:w-full rounded-b-3xl"></div>
-            </button>
-
-            <button onclick="showPage('settings-page')" class="group relative bg-amber-50 p-8 rounded-3xl shadow-sm border border-amber-200 hover:border-amber-500 transition-all hover:-translate-y-2">
-                <div class="text-5xl mb-4 transition-transform group-hover:scale-110">⚙️</div>
-                <h2 class="text-xl font-bold text-amber-900">إعداد الأصناف</h2>
-                <div class="absolute bottom-0 left-0 w-0 h-1.5 bg-gray-500 transition-all group-hover:w-full rounded-b-3xl"></div>
-            </button>
-
-            <button onclick="showPage('notes-page')" class="group relative bg-white p-8 rounded-3xl shadow-sm border border-amber-100 hover:border-amber-500 transition-all hover:-translate-y-2">
-                <div class="text-5xl mb-4 transition-transform group-hover:scale-110">📝</div>
-                <h2 class="text-xl font-bold text-amber-900">الملاحظات</h2>
-                <div class="absolute bottom-0 left-0 w-0 h-1.5 bg-blue-400 transition-all group-hover:w-full rounded-b-3xl"></div>
-            </button>
-
-            <button onclick="openSecret()" class="group relative bg-gray-900 text-white p-8 rounded-3xl shadow-sm border border-gray-700 hover:border-amber-500 transition-all hover:-translate-y-2 col-span-1 md:col-span-2">
-                <div class="text-5xl mb-4 transition-transform group-hover:scale-110">🔐</div>
-                <h2 class="text-xl font-bold">الإدارة</h2>
-                <div class="absolute bottom-0 left-0 w-0 h-1.5 bg-amber-500 transition-all group-hover:w-full rounded-b-3xl"></div>
-            </button>
-        </div>
-    </section>
-
-    <section id="sales-page" class="page min-h-screen p-4 md:p-8">
-        <div class="flex justify-between items-center mb-6">
-            <button onclick="showPage('main-page')" class="bg-white px-4 py-2 rounded-xl shadow-sm text-amber-700 font-bold italic border">← الرئيسية</button>
-            <button onclick="exportToExcel('sales-table', 'المبيعات_اليومية')" class="bg-green-700 text-white px-4 py-2 rounded-xl font-bold shadow-md hover:bg-green-800">تصدير Excel 📥</button>
-        </div>
-        <div class="bg-white p-6 rounded-2xl shadow-md mb-6 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 italic text-xs">
-            <input type="date" id="s_date" class="p-2 bg-gray-50 border rounded-lg">
-            <input type="number" id="s_cash" placeholder="كاش" class="p-2 bg-gray-50 border rounded-lg">
-            <input type="number" id="s_card" placeholder="شبكة" class="p-2 bg-gray-50 border rounded-lg">
-            <input type="number" id="s_transfer" placeholder="تحويل" class="p-2 bg-gray-50 border rounded-lg">
-            <input type="number" id="s_debt" placeholder="آجل" class="p-2 bg-gray-50 border rounded-lg">
-            
-            <input type="number" id="s_expCash" placeholder="م. كاش" onchange="askForNote('expCashNote')" class="p-2 bg-gray-50 border rounded-lg">
-            <input type="number" id="s_expCard" placeholder="م. شبكة" onchange="askForNote('expCardNote')" class="p-2 bg-gray-50 border rounded-lg">
-            
-            <input type="hidden" id="expCashNote">
-            <input type="hidden" id="expCardNote">
-            
-            <button onclick="addSaleRow()" class="bg-amber-800 text-white rounded-lg font-bold shadow-md">إضافة</button>
-        </div>
-        <div class="bg-white rounded-2xl shadow-xl overflow-x-auto">
-            <table id="sales-table" class="w-full text-center border-collapse">
-                <thead class="bg-amber-900 text-white text-sm">
-                    <tr>
-                        <th class="p-3 border border-amber-800">التاريخ</th>
-                        <th class="p-3 border border-amber-800">كاش</th>
-                        <th class="p-3 border border-amber-800">شبكة</th>
-                        <th class="p-3 border border-amber-800">تحويل</th>
-                        <th class="p-3 border border-amber-800">آجل</th>
-                        <th class="p-3 border border-amber-700 bg-amber-800 font-bold italic">إجمالي المبيعات</th>
-                        <th class="p-3 border border-amber-800">مصروف كاش</th>
-                        <th class="p-3 border border-amber-800">مصروف شبكة</th>
-                        <th class="p-3 border border-amber-800 no-export">حذف</th>
-                    </tr>
-                </thead>
-                <tbody id="sales-tbody" class="text-sm italic font-bold"></tbody>
-            </table>
-        </div>
-    </section>
-
-    <section id="cash-page" class="page min-h-screen p-4 md:p-8">
-        <div class="flex justify-between items-center mb-6">
-            <button onclick="showPage('main-page')" class="bg-white px-4 py-2 rounded-xl shadow-sm text-amber-700 font-bold italic border">← الرئيسية</button>
-            <button onclick="exportToExcel('cash-table', 'حركة_الصندوق')" class="bg-green-700 text-white px-4 py-2 rounded-xl font-bold shadow-md hover:bg-green-800">تصدير Excel 📥</button>
-        </div>
-        <div class="bg-white p-6 rounded-2xl shadow-md mb-6">
-            <h3 class="font-bold text-amber-900 mb-4 border-r-4 border-amber-600 pr-2">تسجيل جرد الصندوق يدوي</h3>
-            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">التاريخ</label>
-                    <input type="date" id="c_date" class="w-full p-2 bg-gray-50 border rounded-lg">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-amber-700 mb-1">رصيد سابق (عدّه بيدك)</label>
-                    <input type="number" id="c_prev" placeholder="0.00" oninput="liveCalculate()" class="w-full p-2 bg-yellow-50 border-2 border-amber-200 rounded-lg font-bold">
-                </div>
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">مبيعات كاش</label>
-                    <input type="number" id="c_sales" placeholder="0.00" oninput="liveCalculate()" class="w-full p-2 bg-gray-50 border rounded-lg">
-                </div>
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">مصروفات كاش</label>
-                    <input type="number" id="c_exp" placeholder="0.00" oninput="liveCalculate()" class="w-full p-2 bg-gray-50 border rounded-lg">
-                </div>
-                <button onclick="addCashRow()" class="bg-amber-700 text-white py-2 rounded-lg font-bold hover:bg-amber-800 shadow-md">حفظ الجرد الآن</button>
+        <!-- Header -->
+        <header class="text-center pt-6 md:pt-12 animate__animated animate__fadeInDown">
+            <div class="inline-flex items-center gap-3 bg-white px-5 py-2.5 rounded-full shadow-sm border border-roast-200 mb-5">
+                <span class="text-2xl">☕</span>
+                <span class="font-bold tracking-wider text-roast-900 text-sm md:text-base">محمصة صنف | SANAF ROASTERY</span>
+                <span class="bg-amber-100 text-amber-900 text-xs px-2.5 py-0.5 rounded-full font-bold">بوابة الإدارة</span>
             </div>
-            <div class="mt-4 p-3 bg-amber-50 rounded-lg border border-dashed border-amber-300">
-                <span class="text-sm text-amber-800 font-bold">معاينة الرصيد النهائي قبل الحفظ: </span>
-                <span id="live-total" class="text-xl font-black text-amber-900">0.00</span> <small>ريال</small>
-            </div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-xl overflow-hidden border-2 border-amber-900">
-            <table id="cash-table" class="w-full text-center border-collapse text-sm">
-                <thead class="bg-gray-100 text-amber-900 font-bold">
-                    <tr>
-                        <th class="p-4 border">التاريخ</th>
-                        <th class="p-4 border">مبيعات</th>
-                        <th class="p-4 border">مصروفات</th>
-                        <th class="p-4 border bg-amber-50">رصيد سابق</th>
-                        <th class="p-4 border bg-amber-900 text-white italic text-lg">إجمالي الرصيد</th>
-                        <th class="p-4 border no-export">حذف</th>
-                    </tr>
-                </thead>
-                <tbody id="cash-tbody" class="text-md italic font-bold"></tbody>
-            </table>
-        </div>
-    </section>
+            <h1 class="text-3xl md:text-5xl font-extrabold text-roast-950 mb-3 font-serif">منظومة الإدارة والمحاسبة الذكية</h1>
+            <p class="text-gray-600 max-w-xl mx-auto text-sm md:text-base leading-relaxed">
+                مرحباً بك! اختر النظام الذي ترغب في متابعته، النظام القديم محفوظ بالكامل بأرشيفه، والنظام الجديد مطوّر بالكامل بدون أخطاء.
+            </p>
+        </header>
 
-    <section id="items-page" class="page min-h-screen p-4 md:p-8">
-        <div class="flex justify-between items-center mb-6">
-            <button onclick="showPage('main-page')" class="bg-white px-4 py-2 rounded-xl shadow-sm text-amber-700 font-bold italic border">← الرئيسية</button>
-            <button onclick="exportToExcel('items-table', 'مبيعات_الاصناف')" class="bg-green-700 text-white px-4 py-2 rounded-xl font-bold shadow-md hover:bg-green-800">تصدير Excel 📥</button>
-        </div>
-        <div class="bg-white p-6 rounded-2xl shadow-md border border-amber-100 mb-8 overflow-x-auto">
-            <div class="flex gap-4 items-end min-w-max pb-2">
-                <div>
-                    <label class="block text-xs font-bold text-gray-400 mb-1">التاريخ</label>
-                    <input type="date" id="j_date" class="p-2 bg-gray-50 border rounded-lg outline-none">
+        <!-- The Two Main Choice Cards (مع موشن فخم) -->
+        <main class="max-w-5xl mx-auto w-full py-10">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                
+                <!-- البطاقة الأولى: النظام القديم (الأرشيف) -->
+                <div onclick="openOldSystem()" class="motion-card bg-white rounded-3xl p-8 border-2 border-roast-100 hover:border-amber-500 shadow-md cursor-pointer flex flex-col justify-between group">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-amber-50 rounded-bl-full -z-0 group-hover:scale-110 transition-transform"></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between mb-6">
+                            <span class="motion-badge text-5xl bg-amber-50 p-4 rounded-2xl border border-amber-200">📜</span>
+                            <span class="bg-amber-100 text-amber-900 text-xs px-3 py-1 rounded-full font-bold">الأرشيف والمحفوظات</span>
+                        </div>
+                        <h2 class="text-2xl md:text-3xl font-bold text-roast-950 mb-3 group-hover:text-amber-700 transition-colors">النظام القديم</h2>
+                        <p class="text-gray-500 text-sm leading-relaxed mb-6">
+                            الاطلاع على سجلات المبيعات، الصندوق، الجرد، والمصروفات السابقة كما هي دون أي تعديل مع كامل محفوظات السحابة السابقة.
+                        </p>
+                        <div class="space-y-2 text-xs text-gray-600 bg-amber-50/60 p-4 rounded-xl border border-amber-100 mb-6">
+                            <div class="flex items-center gap-2"><span>🔒</span> <span>محفوظ كما هو 100% دون أي مساس</span></div>
+                            <div class="flex items-center gap-2"><span>📊</span> <span>يشمل السجلات السابقة وحركات الصندوق</span></div>
+                        </div>
+                    </div>
+                    <button class="relative z-10 w-full py-3.5 px-6 rounded-2xl font-bold bg-amber-900 text-white group-hover:bg-amber-800 transition-all flex items-center justify-center gap-2 shadow-sm">
+                        <span>الدخول للنظام القديم</span>
+                        <span class="text-lg group-hover:translate-x-[-4px] transition-transform">←</span>
+                    </button>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-400 mb-1">أدوات القهوة</label>
-                    <input type="text" id="j_tools" placeholder="مبيعات الأدوات" class="w-32 p-2 bg-gray-50 border rounded-lg outline-none">
+
+                <!-- البطاقة الثانية: النظام الجديد (الجيل الثاني v2) -->
+                <div onclick="openNewSystem()" class="motion-card bg-gradient-to-br from-white via-roast-50/40 to-white rounded-3xl p-8 border-2 border-roast-400 hover:border-roast-700 shadow-lg cursor-pointer flex flex-col justify-between group ring-4 ring-roast-100/60">
+                    <div class="absolute top-0 right-0 w-28 h-28 bg-roast-100 rounded-bl-full -z-0 group-hover:scale-110 transition-transform"></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between mb-6">
+                            <span class="motion-badge text-5xl bg-roast-100 p-4 rounded-2xl border border-roast-300">🚀</span>
+                            <span class="bg-roast-700 text-white text-xs px-3.5 py-1 rounded-full font-bold shadow-sm">الجيل الثاني v2.0 (المطوّر)</span>
+                        </div>
+                        <h2 class="text-2xl md:text-3xl font-black text-roast-950 mb-3 group-hover:text-roast-700 transition-colors">النظام الجديد</h2>
+                        <p class="text-gray-600 text-sm leading-relaxed mb-6">
+                            نظام مبني من الصفر، سريع ودقيق، تم فيه إلغاء الصندوق المكرر، إضافة بطاقة أبو فهد، ومعالجة الرصيد السالب في الإدارة بالكامل.
+                        </p>
+                        <div class="space-y-2 text-xs text-gray-700 bg-white p-4 rounded-xl border border-roast-200 mb-6 shadow-sm">
+                            <div class="flex items-center gap-2 text-green-700 font-bold"><span>✅</span> <span>محاسبة دقيقة بدون رصيد سالب وبدون تكرار الصندوق</span></div>
+                            <div class="flex items-center gap-2 text-roast-900 font-bold"><span>👤</span> <span>بطاقة مستقلة لـ "أبو فهد" (برمز سري: 3337)</span></div>
+                            <div class="flex items-center gap-2 text-blue-700 font-bold"><span>💳</span> <span>تتبع ذكي لسداد الآجل وحفظه سحابياً ومحلياً</span></div>
+                        </div>
+                    </div>
+                    <button class="relative z-10 w-full py-3.5 px-6 rounded-2xl font-black bg-gradient-to-r from-roast-800 to-roast-950 text-white group-hover:from-roast-700 group-hover:to-roast-900 transition-all flex items-center justify-center gap-2 shadow-md">
+                        <span>بدء تشغيل النظام الجديد</span>
+                        <span class="text-lg group-hover:translate-x-[-4px] transition-transform">✨</span>
+                    </button>
                 </div>
-                <div id="dynamic-inputs" class="flex gap-4"></div>
-                <button onclick="saveJardRow()" class="bg-amber-900 text-white px-8 py-2 rounded-xl font-bold h-10 hover:shadow-lg transition-all">حفظ المبيعات</button>
+
             </div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-xl overflow-x-auto border-2 border-amber-900">
-            <table id="items-table" class="w-full text-center border-collapse text-xs md:text-sm">
-                <thead id="jard-thead" class="bg-amber-900 text-white"></thead>
-                <tbody id="jard-tbody" class="font-bold divide-y italic"></tbody>
-            </table>
-        </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center py-6 text-xs text-gray-400">
+            نظام جرد محمصة صنف © 2026 — مصمم بأعلى معايير الدقة والسرعة
+        </footer>
     </section>
 
-    <section id="stock-page" class="page min-h-screen p-4 md:p-8">
-        <div class="flex justify-between items-center mb-6">
-            <button onclick="showPage('main-page')" class="bg-white px-4 py-2 rounded-xl shadow-sm text-amber-700 font-bold italic border">← الرئيسية</button>
-            <button onclick="exportToExcel('stock-table', 'المخزون')" class="bg-green-700 text-white px-4 py-2 rounded-xl font-bold shadow-md hover:bg-green-800">تصدير Excel 📥</button>
-        </div>
-        <div class="bg-white p-6 rounded-2xl shadow-md border border-blue-100 mb-8 overflow-x-auto">
-            <div class="flex gap-4 items-end min-w-max pb-2">
-                <div>
-                    <label class="block text-xs font-bold text-gray-400 mb-1">التاريخ</label>
-                    <input type="date" id="stock_date" class="p-2 bg-gray-50 border rounded-lg outline-none">
-                </div>
-                <div id="stock-dynamic-inputs" class="flex gap-4"></div>
-                <button onclick="saveStockRow()" class="bg-blue-900 text-white px-8 py-2 rounded-xl font-bold h-10 hover:shadow-lg transition-all">تحديث المخزون</button>
-            </div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-xl overflow-x-auto border-2 border-blue-900">
-            <table id="stock-table" class="w-full text-center border-collapse text-xs md:text-sm">
-                <thead id="stock-thead" class="bg-blue-900 text-white"></thead>
-                <tbody id="stock-tbody" class="font-bold divide-y italic"></tbody>
-            </table>
-        </div>
-    </section>
-
-    <section id="settings-page" class="page min-h-screen p-8 text-center">
-        <button onclick="showPage('main-page')" class="mb-6 bg-white px-4 py-2 rounded-xl shadow-sm text-amber-700 font-bold italic border">← الرئيسية</button>
-        <div class="max-w-md mx-auto bg-white p-8 rounded-3xl shadow-lg border border-amber-100">
-            <h2 class="text-2xl font-bold text-amber-900 mb-6 italic underline">إضافة أصناف البن للقائمة</h2>
-            <div class="flex gap-2 mb-6">
-                <input type="text" id="new-item-name" placeholder="مثلاً: برازيلي" class="flex-1 p-3 border rounded-xl outline-none focus:ring-2 ring-amber-500">
-                <button onclick="addNewProduct()" class="bg-amber-800 text-white px-6 py-2 rounded-xl font-bold hover:bg-amber-950 transition-all">إضافة</button>
-            </div>
-            <div id="product-list" class="space-y-2 text-right"></div>
-        </div>
-    </section>
-
-    <section id="notes-page" class="page min-h-screen p-4 md:p-8">
-        <div class="flex justify-between items-center mb-6">
-            <button onclick="showPage('main-page')" class="bg-white px-4 py-2 rounded-xl shadow-sm text-amber-700 font-bold italic border">← الرئيسية</button>
-        </div>
-        <div class="max-w-2xl mx-auto bg-white p-6 rounded-2xl shadow-md border border-amber-100 mb-8">
-            <h2 class="text-2xl font-bold text-amber-900 mb-4 italic underline text-center">إضافة ملاحظة جديدة</h2>
-            <textarea id="note-text" placeholder="اكتب ملاحظتك هنا..." class="w-full p-4 border rounded-xl bg-gray-50 focus:ring-2 focus:ring-amber-500 outline-none mb-4 h-32"></textarea>
-            <button onclick="addNote()" class="w-full bg-amber-800 text-white py-3 rounded-xl font-bold hover:bg-amber-900 shadow-md transition-all">حفظ الملاحظة ✅</button>
-        </div>
-        <div class="max-w-2xl mx-auto space-y-4" id="notes-container"></div>
-    </section>
-
-    <section id="secret-page" class="page min-h-screen p-8 text-center">
-        <button onclick="showPage('main-page')" class="mb-6 bg-white px-4 py-2 rounded-xl shadow-sm border font-bold">← الرئيسية</button>
+    <!-- ============================================================== -->
+    <!-- 2. واجهة النظام الجديد بالكامل (New System v2 Architecture)   -->
+    <!-- ============================================================== -->
+    <div id="new-system-wrapper" style="display: none;">
         
-        <div id="stock-summary-card" class="max-w-4xl mx-auto bg-white p-6 rounded-3xl shadow-xl border-t-8 border-blue-900 mb-6">
-             <h2 class="text-xl font-bold mb-4 text-blue-900">مجموع المخزون الحالي</h2>
-             <div id="stock-summary-content" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
-        </div>
-
-        <div class="max-w-md mx-auto bg-white p-8 rounded-3xl shadow-xl border-t-8 border-gray-900">
-            <h2 class="text-2xl font-bold mb-6 text-amber-900">ملخص الصندوق الإجمالي</h2>
-            <div id="admin-summary-content" class="space-y-4 text-lg mb-8">
-                <div class="flex justify-between border-b pb-2"><span>إجمالي الكاش:</span> <span id="sec-cash" class="font-bold">0</span></div>
-                <div class="flex justify-between border-b pb-2">
-                    <span>إجمالي الشبكة:</span>
-                    <span class="flex items-center gap-3 flex-row-reverse" style="white-space:nowrap;">
-                        <span id="sec-card" class="font-bold">0</span>
-                        <span id="sec-transfer-paren" class="font-bold text-green-600">(تحويل: 0.00)</span>
-                    </span>
+        <!-- شريط علوي أنيق للتنقل وحالة المزامنة السحابية -->
+        <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-roast-100 shadow-sm px-4 md:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <button onclick="goToGateway()" class="bg-roast-50 hover:bg-roast-100 text-roast-900 px-3.5 py-1.5 rounded-xl border border-roast-200 text-xs font-bold transition-all flex items-center gap-1">
+                    <span>🏠</span>
+                    <span>اختيار النظام</span>
+                </button>
+                <div class="h-5 w-px bg-gray-200"></div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">☕</span>
+                    <span class="font-black text-roast-900 text-sm md:text-base">محمصة صنف</span>
+                    <span class="bg-roast-100 text-roast-800 text-[11px] px-2 py-0.5 rounded-full font-bold">النظام الجديد v2</span>
                 </div>
-                <div class="flex justify-between border-b pb-2"><span>مصروفات كاش:</span> <span id="sec-exp-cash" class="font-bold text-red-600">0</span></div>
-                <div class="flex justify-between border-b pb-2"><span>مصروفات شبكة:</span> <span id="sec-exp-card" class="font-bold text-red-600">0</span></div>
-                <div class="flex justify-between border-b pb-2"><span>إجمالي المصروفات:</span> <span id="sec-exp-total" class="font-bold text-red-700">0</span></div>
-                <hr>
-                <div class="text-3xl font-black text-amber-900 pt-4"> الصافي: <span id="sec-total">0</span> <small class="text-sm">ريال</small> </div>
             </div>
+
+            <!-- حالة الاتصال السحابي والأزرار السريعة -->
+            <div class="flex items-center gap-3">
+                <div id="cloud-status-badge" class="flex items-center gap-2 bg-green-50 text-green-700 border border-green-200 px-3 py-1 rounded-full text-xs font-bold">
+                    <span class="w-2.5 h-2.5 rounded-full bg-green-500 pulse-live"></span>
+                    <span id="cloud-status-text">متصل بالسحابة (Firebase)</span>
+                </div>
+                <button onclick="showV2Page('v2-dashboard')" class="bg-roast-800 hover:bg-roast-900 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-sm transition-all">
+                    لوحة التحكم
+                </button>
+            </div>
+        </nav>
+
+        <!-- ======================= -->
+        <!-- لوحة التحكم الرئيسية v2 -->
+        <!-- ======================= -->
+        <section id="v2-dashboard" class="v2-page p-4 md:p-8 max-w-7xl mx-auto">
             
-            <button onclick="openMoneyTransferModal()" class="w-full bg-amber-800 text-white py-4 rounded-2xl font-bold hover:bg-amber-900 shadow-lg transition-all flex flex-col items-center justify-center gap-1 mb-5">
-                <span class="text-lg">💸 تصدير أموال</span>
-                <span class="text-xs opacity-80">(من/إلى الصندوق والشبكة)</span>
-            </button>
-
-            <div class="bg-gray-50 border border-amber-100 rounded-2xl p-4 mb-8" style="max-height: 260px; overflow:auto;">
-                <div class="text-right font-bold text-amber-900 mb-3">سجل عمليات تصدير الأموال</div>
-                <div id="money-transfers-container" class="space-y-3 text-right"></div>
+            <!-- ترحيب وإحصائيات سريعة -->
+            <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-roast-900 to-roast-950 text-white p-6 md:p-8 rounded-3xl shadow-xl relative overflow-hidden">
+                <div class="relative z-10">
+                    <div class="text-roast-300 text-xs font-bold mb-1">الرئيسية • الجيل الثاني</div>
+                    <h2 class="text-2xl md:text-3xl font-extrabold mb-2">لوحة العمليات اليومية</h2>
+                    <p class="text-roast-200 text-xs md:text-sm max-w-xl">
+                        تم تنظيم الأقسام لتسجيل المبيعات والمخزون ومتابعة الآجل، مع بطاقة أبو فهد المستقلة ولوحة الإدارة المحمية.
+                    </p>
+                </div>
+                <div class="relative z-10 flex gap-3 text-right">
+                    <div class="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10 text-center min-w-[120px]">
+                        <span class="block text-xs text-roast-300 mb-1">تاريخ اليوم</span>
+                        <span id="header-today-date" class="font-bold text-sm">--</span>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10 text-center min-w-[130px]">
+                        <span class="block text-xs text-roast-300 mb-1">إجمالي مبيعات اليوم</span>
+                        <span id="header-today-sales" class="font-black text-amber-300 text-base">0.00 ر.س</span>
+                    </div>
+                </div>
+                <div class="absolute -bottom-10 -left-10 w-48 h-48 bg-roast-800 rounded-full opacity-30"></div>
             </div>
 
-            <button onclick="archiveAndReset()" class="w-full bg-red-600 text-white py-4 rounded-2xl font-bold hover:bg-red-800 shadow-lg transition-all flex flex-col items-center justify-center gap-1">
-                <span class="text-lg">📦 أرشفة وتصفير الجرد</span>
-                <span class="text-xs opacity-80">(سيتم حفظ ملف Excel ثم المسح)</span>
+            <!-- شبكة البطاقات (مع حركات الموشن والتصميم الفخم) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- 1. المبيعات الإجمالية والمصروفات -->
+                <button onclick="showV2Page('v2-sales-page')" class="motion-card text-right bg-white p-6 rounded-3xl shadow-sm border-2 border-roast-100 hover:border-amber-500 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="motion-badge text-4xl bg-amber-50 p-3 rounded-2xl border border-amber-200">📊</span>
+                            <span class="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full">يومي</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-roast-950 mb-1 group-hover:text-amber-700 transition-colors">المبيعات والمصروفات</h3>
+                        <p class="text-xs text-gray-500 mb-4">تسجيل الكاش، الشبكة، التحويلات، الآجل مع السداد، ومصروفات اليوم بملاحظاتها.</p>
+                    </div>
+                    <div class="pt-3 border-t border-gray-100 flex justify-between items-center text-xs font-bold text-amber-800">
+                        <span>فتح السجل اليومي</span>
+                        <span>←</span>
+                    </div>
+                </button>
+
+                <!-- 2. مبيعات الأصناف (الجرد) -->
+                <button onclick="showV2Page('v2-jard-page')" class="motion-card text-right bg-white p-6 rounded-3xl shadow-sm border-2 border-roast-100 hover:border-roast-500 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="motion-badge text-4xl bg-roast-50 p-3 rounded-2xl border border-roast-200">📦</span>
+                            <span class="text-xs font-bold text-roast-800 bg-roast-50 px-2.5 py-1 rounded-full">محاصيل وأدوات</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-roast-950 mb-1 group-hover:text-roast-700 transition-colors">مبيعات الأصناف (الجرد)</h3>
+                        <p class="text-xs text-gray-500 mb-4">تسجيل مبيعات أكياس البن (كيلو / ربع) ومبيعات أدوات القهوة بدقة لكل صنف.</p>
+                    </div>
+                    <div class="pt-3 border-t border-gray-100 flex justify-between items-center text-xs font-bold text-roast-800">
+                        <span>سجل جرد الأصناف</span>
+                        <span>←</span>
+                    </div>
+                </button>
+
+                <!-- 3. المخزون والمستودع -->
+                <button onclick="showV2Page('v2-stock-page')" class="motion-card text-right bg-white p-6 rounded-3xl shadow-sm border-2 border-blue-100 hover:border-blue-500 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="motion-badge text-4xl bg-blue-50 p-3 rounded-2xl border border-blue-200">🏢</span>
+                            <span class="text-xs font-bold text-blue-800 bg-blue-50 px-2.5 py-1 rounded-full">المستودع</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-roast-950 mb-1 group-hover:text-blue-700 transition-colors">إدارة المخزون</h3>
+                        <p class="text-xs text-gray-500 mb-4">تحديث رصيد المستودع، التوريد، وحساب الأرصدة تلقائياً مع ربط الكيلو بالأرباع.</p>
+                    </div>
+                    <div class="pt-3 border-t border-gray-100 flex justify-between items-center text-xs font-bold text-blue-800">
+                        <span>متابعة رصيد المخزون</span>
+                        <span>←</span>
+                    </div>
+                </button>
+
+                <!-- 4. إعداد الأصناف -->
+                <button onclick="showV2Page('v2-settings-page')" class="motion-card text-right bg-white p-6 rounded-3xl shadow-sm border-2 border-gray-100 hover:border-gray-500 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="motion-badge text-4xl bg-gray-50 p-3 rounded-2xl border border-gray-200">⚙️</span>
+                            <span class="text-xs font-bold text-gray-700 bg-gray-100 px-2.5 py-1 rounded-full">إعدادات</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-roast-950 mb-1 group-hover:text-gray-700 transition-colors">إعداد الأصناف</h3>
+                        <p class="text-xs text-gray-500 mb-4">إضافة أصناف بن جديدة، تعديلها، أو إيقافها بأمان دون التأثير على البيانات السابقة.</p>
+                    </div>
+                    <div class="pt-3 border-t border-gray-100 flex justify-between items-center text-xs font-bold text-gray-700">
+                        <span>قائمة الأصناف</span>
+                        <span>←</span>
+                    </div>
+                </button>
+
+                <!-- 5. الملاحظات والمهام -->
+                <button onclick="showV2Page('v2-notes-page')" class="motion-card text-right bg-white p-6 rounded-3xl shadow-sm border-2 border-emerald-100 hover:border-emerald-500 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="motion-badge text-4xl bg-emerald-50 p-3 rounded-2xl border border-emerald-200">📝</span>
+                            <span class="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full">تنبيهات</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-roast-950 mb-1 group-hover:text-emerald-700 transition-colors">الملاحظات والمهام</h3>
+                        <p class="text-xs text-gray-500 mb-4">ملاحظات فريق العمل اليومية وتذكير المشتريات والتسليمات بتوقيتها.</p>
+                    </div>
+                    <div class="pt-3 border-t border-gray-100 flex justify-between items-center text-xs font-bold text-emerald-800">
+                        <span>عرض الملاحظات</span>
+                        <span>←</span>
+                    </div>
+                </button>
+
+                <!-- 6. بطاقة أبو فهد (خاص ومستقل برمز 3337) -->
+                <button onclick="openAbuFahadModal()" class="motion-card text-right bg-gradient-to-br from-amber-950 to-neutral-900 text-white p-6 rounded-3xl shadow-lg border-2 border-amber-600 hover:border-amber-400 flex flex-col justify-between group ring-2 ring-amber-500/20">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="motion-badge text-4xl bg-white/10 p-3 rounded-2xl border border-amber-500/40">👤</span>
+                            <span class="text-xs font-bold bg-amber-500 text-black px-2.5 py-1 rounded-full flex items-center gap-1">
+                                <span>🔒</span> <span>رمز 3337</span>
+                            </span>
+                        </div>
+                        <h3 class="text-xl font-black text-amber-300 mb-1 group-hover:text-amber-200 transition-colors">بطاقة: أبو فهد</h3>
+                        <p class="text-xs text-gray-300 mb-4">تسجيل مبالغ الشبكة الخاصة بتاريخ اليوم — قسم مستقل تماماً ولا علاقة له بحسابات المحل.</p>
+                    </div>
+                    <div class="pt-3 border-t border-white/10 flex justify-between items-center text-xs font-bold text-amber-400">
+                        <span>دخول خاص</span>
+                        <span>🔐</span>
+                    </div>
+                </button>
+
+                <!-- 7. لوحة الإدارة الشاملة (حل مشكلة الرصيد السالب) -->
+                <button onclick="openV2AdminModal()" class="motion-card text-right bg-gradient-to-r from-gray-900 to-roast-950 text-white p-6 rounded-3xl shadow-lg border-2 border-gray-700 hover:border-amber-500 flex flex-col justify-between group col-span-1 md:col-span-2 lg:col-span-3">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <span class="motion-badge text-5xl bg-white/10 p-4 rounded-2xl border border-white/10">🔐</span>
+                            <div>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-xl md:text-2xl font-black text-white">لوحة الإدارة والتقارير المالية</span>
+                                    <span class="bg-red-500/80 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">خاص بالإدارة</span>
+                                </div>
+                                <p class="text-xs md:text-sm text-gray-300 max-w-2xl">
+                                    الأرصدة الافتتاحية (كاش وبنك لمنع الرصيد السالب)، الرصيد الفعلي المتوفر، صافي الدخل، تصدير الأموال، والأرشفة الآمنة.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end md:self-center bg-amber-600 hover:bg-amber-500 text-white px-5 py-3 rounded-2xl font-bold text-xs transition-all shadow-md">
+                            <span>فتح لوحة الإدارة</span>
+                            <span>←</span>
+                        </div>
+                    </div>
+                </button>
+
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- صفحة 1: المبيعات والمصروفات اليومية (v2)        -->
+        <!-- ============================================== -->
+        <section id="v2-sales-page" class="v2-page p-4 md:p-8 max-w-7xl mx-auto" style="display: none;">
+            <!-- Header Bar -->
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                <div class="flex items-center gap-2">
+                    <button onclick="showV2Page('v2-dashboard')" class="bg-white border px-4 py-2 rounded-xl text-roast-900 font-bold text-xs shadow-sm hover:bg-roast-50">
+                        ← العودة للوحة التحكم
+                    </button>
+                    <h2 class="text-xl md:text-2xl font-black text-roast-950 mr-2">📊 سجل المبيعات والمصروفات</h2>
+                </div>
+                <button onclick="exportV2SalesExcel()" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
+                    <span>تصدير Excel</span>
+                    <span>📥</span>
+                </button>
+            </div>
+
+            <!-- نموذج إضافة مبيعات ومصروفات اليوم -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-roast-100 mb-6">
+                <h3 class="text-sm font-bold text-roast-900 mb-4 pb-2 border-b border-gray-100 flex items-center gap-2">
+                    <span>➕</span> <span>تسجيل يومية مبيعات ومصروفات جديدة</span>
+                </h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 text-xs mb-4">
+                    <div>
+                        <label class="block text-gray-500 font-bold mb-1">التاريخ</label>
+                        <input type="date" id="v2_s_date" class="w-full p-2.5 bg-gray-50 border rounded-xl outline-none focus:ring-2 ring-roast-500 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-gray-500 font-bold mb-1">كاش (نقد)</label>
+                        <input type="number" id="v2_s_cash" placeholder="0.00" step="0.01" class="w-full p-2.5 bg-gray-50 border rounded-xl outline-none focus:ring-2 ring-roast-500 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-gray-500 font-bold mb-1">شبكة (مدى/بطاقة)</label>
+                        <input type="number" id="v2_s_card" placeholder="0.00" step="0.01" class="w-full p-2.5 bg-gray-50 border rounded-xl outline-none focus:ring-2 ring-roast-500 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-gray-500 font-bold mb-1">تحويل بنكي</label>
+                        <input type="number" id="v2_s_transfer" placeholder="0.00" step="0.01" class="w-full p-2.5 bg-gray-50 border rounded-xl outline-none focus:ring-2 ring-roast-500 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-amber-800 font-bold mb-1">آجل (ذمم)</label>
+                        <input type="number" id="v2_s_debt" placeholder="0.00" step="0.01" class="w-full p-2.5 bg-amber-50 border border-amber-200 rounded-xl outline-none focus:ring-2 ring-amber-500 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-red-600 font-bold mb-1">مصروف كاش</label>
+                        <input type="number" id="v2_s_expCash" placeholder="0.00" step="0.01" class="w-full p-2.5 bg-red-50/50 border border-red-200 rounded-xl outline-none focus:ring-2 ring-red-400 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-red-600 font-bold mb-1">مصروف شبكة</label>
+                        <input type="number" id="v2_s_expCard" placeholder="0.00" step="0.01" class="w-full p-2.5 bg-red-50/50 border border-red-200 rounded-xl outline-none focus:ring-2 ring-red-400 font-bold">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="addV2SaleRow()" class="w-full bg-roast-900 hover:bg-roast-800 text-white py-2.5 rounded-xl font-bold shadow-md transition-all">
+                            حفظ اليومية
+                        </button>
+                    </div>
+                </div>
+
+                <!-- خانات الملاحظات للمصروفات مباشرة بدون أي نوافذ منبثقة مزعجة -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-gray-50/80 p-3 rounded-2xl border border-gray-100">
+                    <div>
+                        <label class="block text-gray-500 font-bold mb-1">بيان / ملاحظة مصروف الكاش (اختياري)</label>
+                        <input type="text" id="v2_s_expCashNote" placeholder="مثلاً: شراء سكر، منظفات، بنزين..." class="w-full p-2 bg-white border rounded-lg outline-none text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-gray-500 font-bold mb-1">بيان / ملاحظة مصروف الشبكة (اختياري)</label>
+                        <input type="text" id="v2_s_expCardNote" placeholder="مثلاً: فاتورة كهرباء، شراء أكياس، راتب..." class="w-full p-2 bg-white border rounded-lg outline-none text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <!-- جدول المبيعات والمصروفات -->
+            <div class="bg-white rounded-3xl shadow-sm border border-roast-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="v2-sales-table" class="w-full text-center border-collapse text-xs md:text-sm">
+                        <thead class="bg-roast-900 text-white font-bold text-xs">
+                            <tr>
+                                <th class="p-3.5 border-r border-roast-800">التاريخ</th>
+                                <th class="p-3.5 border-r border-roast-800">كاش</th>
+                                <th class="p-3.5 border-r border-roast-800">شبكة</th>
+                                <th class="p-3.5 border-r border-roast-800">تحويل</th>
+                                <th class="p-3.5 border-r border-roast-800 bg-amber-950/40">الآجل (انقر للسداد)</th>
+                                <th class="p-3.5 border-r border-roast-800 bg-amber-700 font-bold">إجمالي المبيعات</th>
+                                <th class="p-3.5 border-r border-roast-800 text-red-200">مصروف كاش</th>
+                                <th class="p-3.5 border-r border-roast-800 text-red-200">مصروف شبكة</th>
+                                <th class="p-3.5 no-export">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="v2-sales-tbody" class="divide-y divide-gray-100 font-medium text-gray-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- صفحة 2: مبيعات الأصناف (الجرد) (v2)            -->
+        <!-- ============================================== -->
+        <section id="v2-jard-page" class="v2-page p-4 md:p-8 max-w-7xl mx-auto" style="display: none;">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                <div class="flex items-center gap-2">
+                    <button onclick="showV2Page('v2-dashboard')" class="bg-white border px-4 py-2 rounded-xl text-roast-900 font-bold text-xs shadow-sm hover:bg-roast-50">
+                        ← العودة للوحة التحكم
+                    </button>
+                    <h2 class="text-xl md:text-2xl font-black text-roast-950 mr-2">📦 مبيعات الأصناف (الجرد اليومي)</h2>
+                </div>
+                <button onclick="exportV2JardExcel()" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
+                    <span>تصدير Excel</span>
+                    <span>📥</span>
+                </button>
+            </div>
+
+            <!-- نموذج إضافة مبيعات الأصناف -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-roast-100 mb-6 overflow-x-auto">
+                <div class="flex flex-wrap items-end gap-3 min-w-max pb-2">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1">التاريخ</label>
+                        <input type="date" id="v2_j_date" class="p-2.5 bg-gray-50 border rounded-xl text-xs font-bold outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1">أدوات القهوة (ريال)</label>
+                        <input type="number" id="v2_j_tools" placeholder="0.00" class="w-28 p-2.5 bg-gray-50 border rounded-xl text-xs font-bold outline-none">
+                    </div>
+                    <div id="v2-jard-dynamic-inputs" class="flex gap-3"></div>
+                    <button onclick="saveV2JardRow()" class="bg-roast-900 hover:bg-roast-800 text-white px-6 py-2.5 rounded-xl font-bold text-xs shadow-md h-[42px] transition-all">
+                        حفظ مبيعات الأصناف
+                    </button>
+                </div>
+            </div>
+
+            <!-- جدول مبيعات الأصناف -->
+            <div class="bg-white rounded-3xl shadow-sm border border-roast-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="v2-jard-table" class="w-full text-center border-collapse text-xs md:text-sm">
+                        <thead id="v2-jard-thead" class="bg-roast-900 text-white font-bold text-xs"></thead>
+                        <tbody id="v2-jard-tbody" class="divide-y divide-gray-100 font-medium text-gray-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- صفحة 3: المخزون والمستودع (v2)                  -->
+        <!-- ============================================== -->
+        <section id="v2-stock-page" class="v2-page p-4 md:p-8 max-w-7xl mx-auto" style="display: none;">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                <div class="flex items-center gap-2">
+                    <button onclick="showV2Page('v2-dashboard')" class="bg-white border px-4 py-2 rounded-xl text-roast-900 font-bold text-xs shadow-sm hover:bg-roast-50">
+                        ← العودة للوحة التحكم
+                    </button>
+                    <h2 class="text-xl md:text-2xl font-black text-roast-950 mr-2">🏢 إدارة المخزون والمستودع</h2>
+                </div>
+                <button onclick="exportV2StockExcel()" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
+                    <span>تصدير Excel</span>
+                    <span>📥</span>
+                </button>
+            </div>
+
+            <!-- كروت رصيد المخزون المتوفر لكل صنف (حساب دقيق يربط 1 كجم = 4 أرباع) -->
+            <div class="mb-6 bg-white p-6 rounded-3xl shadow-sm border border-blue-100">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-sm font-bold text-blue-950 flex items-center gap-2">
+                        <span>📦</span> <span>الرصيد التقديري الحالي للمخزون (المحاصيل المتاحة)</span>
+                    </h3>
+                    <span class="text-[11px] text-gray-500 bg-blue-50 px-3 py-1 rounded-full font-bold">1 كيلو = 4 أرباع</span>
+                </div>
+                <div id="v2-stock-live-summary" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+            </div>
+
+            <!-- نموذج تحديث المخزون -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-blue-100 mb-6 overflow-x-auto">
+                <div class="flex flex-wrap items-end gap-3 min-w-max pb-2">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1">التاريخ</label>
+                        <input type="date" id="v2_stock_date" class="p-2.5 bg-gray-50 border rounded-xl text-xs font-bold outline-none">
+                    </div>
+                    <div id="v2-stock-dynamic-inputs" class="flex gap-3"></div>
+                    <button onclick="saveV2StockRow()" class="bg-blue-900 hover:bg-blue-800 text-white px-6 py-2.5 rounded-xl font-bold text-xs shadow-md h-[42px] transition-all">
+                        تحديث المخزون
+                    </button>
+                </div>
+            </div>
+
+            <!-- جدول حركات المخزون -->
+            <div class="bg-white rounded-3xl shadow-sm border border-blue-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="v2-stock-table" class="w-full text-center border-collapse text-xs md:text-sm">
+                        <thead id="v2-stock-thead" class="bg-blue-900 text-white font-bold text-xs"></thead>
+                        <tbody id="v2-stock-tbody" class="divide-y divide-gray-100 font-medium text-gray-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- صفحة 4: إعداد الأصناف (v2)                     -->
+        <!-- ============================================== -->
+        <section id="v2-settings-page" class="v2-page p-4 md:p-8 max-w-2xl mx-auto" style="display: none;">
+            <div class="flex items-center gap-2 mb-6">
+                <button onclick="showV2Page('v2-dashboard')" class="bg-white border px-4 py-2 rounded-xl text-roast-900 font-bold text-xs shadow-sm hover:bg-roast-50">
+                    ← العودة للوحة التحكم
+                </button>
+                <h2 class="text-xl md:text-2xl font-black text-roast-950 mr-2">⚙️ إعداد أصناف البن</h2>
+            </div>
+
+            <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-roast-100">
+                <h3 class="text-sm font-bold text-roast-900 mb-4 pb-2 border-b">إضافة محصول بن جديد</h3>
+                <div class="flex gap-2 mb-6">
+                    <input type="text" id="v2-new-product-name" placeholder="مثلاً: كوستاريكي، رواندي، برازيلي موجيانا..." class="flex-1 p-3 border rounded-2xl outline-none focus:ring-2 ring-roast-500 text-sm">
+                    <button onclick="addV2Product()" class="bg-roast-900 hover:bg-roast-800 text-white px-6 py-3 rounded-2xl font-bold text-sm shadow-md transition-all">
+                        إضافة الصنف
+                    </button>
+                </div>
+
+                <h3 class="text-sm font-bold text-roast-900 mb-3">الأصناف الحالية المعرفة بالنظام</h3>
+                <div id="v2-products-list" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- صفحة 5: الملاحظات والمهام (v2)                 -->
+        <!-- ============================================== -->
+        <section id="v2-notes-page" class="v2-page p-4 md:p-8 max-w-3xl mx-auto" style="display: none;">
+            <div class="flex items-center gap-2 mb-6">
+                <button onclick="showV2Page('v2-dashboard')" class="bg-white border px-4 py-2 rounded-xl text-roast-900 font-bold text-xs shadow-sm hover:bg-roast-50">
+                    ← العودة للوحة التحكم
+                </button>
+                <h2 class="text-xl md:text-2xl font-black text-roast-950 mr-2">📝 الملاحظات والتنبيهات</h2>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-emerald-100 mb-6">
+                <h3 class="text-sm font-bold text-emerald-950 mb-3">تدوين ملاحظة جديدة</h3>
+                <textarea id="v2-note-text" placeholder="اكتب ملاحظتك اليومية أو تنبيه المشتريات..." class="w-full p-4 border rounded-2xl bg-gray-50 outline-none focus:ring-2 ring-emerald-500 text-sm h-28 mb-3"></textarea>
+                <button onclick="addV2Note()" class="w-full bg-emerald-800 hover:bg-emerald-700 text-white py-3 rounded-2xl font-bold text-sm shadow-md transition-all">
+                    حفظ الملاحظة ✅
+                </button>
+            </div>
+
+            <div id="v2-notes-container" class="space-y-3"></div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- صفحة 6: بطاقة أبو فهد (خاص ومستقل تماماً برمز 3337)            -->
+        <!-- ============================================================== -->
+        <section id="v2-abufahad-page" class="v2-page p-4 md:p-8 max-w-5xl mx-auto" style="display: none;">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                <div class="flex items-center gap-2">
+                    <button onclick="showV2Page('v2-dashboard')" class="bg-white border px-4 py-2 rounded-xl text-roast-900 font-bold text-xs shadow-sm hover:bg-roast-50">
+                        ← العودة للوحة التحكم
+                    </button>
+                    <h2 class="text-xl md:text-2xl font-black text-amber-950 mr-2">👤 بطاقة: أبو فهد (خاص بالشبكة)</h2>
+                </div>
+                <button onclick="exportAbuFahadExcel()" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
+                    <span>تصدير Excel</span>
+                    <span>📥</span>
+                </button>
+            </div>
+
+            <!-- إشعار الاستقلالية عن حسابات المحل -->
+            <div class="bg-amber-50 border-r-4 border-amber-600 p-4 rounded-2xl mb-6 flex items-center justify-between text-xs text-amber-950">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">ℹ️</span>
+                    <span class="font-bold">تنبيه: هذه البطاقة مستقلة تماماً ومفصولة عن حسابات ومبيعات وأرباح المحل.</span>
+                </div>
+                <span class="bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full font-bold">خاص بـ أبو فهد</span>
+            </div>
+
+            <!-- بطاقات الإحصاء لعمليات أبو فهد -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-amber-200 text-right">
+                    <span class="block text-xs text-gray-500 font-bold mb-1">إجمالي مبالغ شبكة أبو فهد</span>
+                    <div class="text-3xl font-black text-amber-900"><span id="af-total-amount">0.00</span> <small class="text-sm">ريال</small></div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-amber-200 text-right">
+                    <span class="block text-xs text-gray-500 font-bold mb-1">إجمالي عدد العمليات المسجلة</span>
+                    <div class="text-3xl font-black text-gray-800" id="af-total-count">0</div>
+                </div>
+            </div>
+
+            <!-- نموذج إضافة عملية شبكة لأبو فهد -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-amber-200 mb-6">
+                <h3 class="text-sm font-bold text-amber-950 mb-4 pb-2 border-b flex items-center gap-2">
+                    <span>➕</span> <span>تسجيل مبلغ شبكة جديد</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                    <div>
+                        <label class="block text-gray-500 font-bold mb-1">المبلغ (ريال بالشبكة)</label>
+                        <input type="number" id="af_amount" placeholder="0.00" step="0.01" class="w-full p-2.5 bg-amber-50/50 border border-amber-200 rounded-xl outline-none focus:ring-2 ring-amber-500 font-bold text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-gray-500 font-bold mb-1">التاريخ</label>
+                        <input type="date" id="af_date" class="w-full p-2.5 bg-gray-50 border rounded-xl outline-none font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-gray-500 font-bold mb-1">بيان / ملاحظة</label>
+                        <input type="text" id="af_note" placeholder="ملاحظة العملية..." class="w-full p-2.5 bg-gray-50 border rounded-xl outline-none">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="addAbuFahadRow()" class="w-full bg-amber-800 hover:bg-amber-900 text-white py-2.5 rounded-xl font-bold shadow-md transition-all">
+                            حفظ العملية بالشبكة ✅
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- جدول عمليات أبو فهد -->
+            <div class="bg-white rounded-3xl shadow-sm border border-amber-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="af-table" class="w-full text-center border-collapse text-xs md:text-sm">
+                        <thead class="bg-amber-950 text-white font-bold">
+                            <tr>
+                                <th class="p-3.5 border-r border-amber-900">التاريخ</th>
+                                <th class="p-3.5 border-r border-amber-900">المبلغ بالشبكة</th>
+                                <th class="p-3.5 border-r border-amber-900">البيان / الملاحظة</th>
+                                <th class="p-3.5 border-r border-amber-900">وقت التسجيل</th>
+                                <th class="p-3.5 no-export">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="af-tbody" class="divide-y divide-gray-100 font-medium text-gray-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- صفحة 7: لوحة الإدارة الشاملة (حل مشكلة الرصيد السالب)          -->
+        <!-- ============================================================== -->
+        <section id="v2-admin-page" class="v2-page p-4 md:p-8 max-w-6xl mx-auto" style="display: none;">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                <div class="flex items-center gap-2">
+                    <button onclick="showV2Page('v2-dashboard')" class="bg-white border px-4 py-2 rounded-xl text-roast-900 font-bold text-xs shadow-sm hover:bg-roast-50">
+                        ← العودة للوحة التحكم
+                    </button>
+                    <h2 class="text-xl md:text-2xl font-black text-roast-950 mr-2">🔐 لوحة الإدارة والتقرير المالي الشامل</h2>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="openV2TransferModal()" class="bg-amber-800 hover:bg-amber-900 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-sm flex items-center gap-1">
+                        <span>💸</span> <span>تحويل أموال (صندوق/بنك)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- البطاقة الجوهرية 1: الأرصدة الافتتاحية (حل مشكلة الرصيد السالب نهائياً) -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border-2 border-amber-300 mb-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-100">
+                    <div>
+                        <h3 class="text-base font-bold text-roast-900 flex items-center gap-2">
+                            <span>🏦</span> <span>الأرصدة الافتتاحية (رأس مال الصندوق والحساب البنكي)</span>
+                        </h3>
+                        <p class="text-xs text-gray-500 mt-1">
+                            تحديد رصيد البنك والكاش في بداية الدورة لمنع ظهور الأرصدة بالسالب عند سداد فواتير المشتريات والمحاصيل الكبيرة من حساب البنك.
+                        </p>
+                    </div>
+                    <button onclick="saveInitialBalances()" class="bg-roast-900 hover:bg-roast-800 text-white px-5 py-2 rounded-xl font-bold text-xs shadow-sm transition-all self-start md:self-auto">
+                        حفظ وتحديث الأرصدة الافتتاحية
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div class="bg-amber-50/60 p-4 rounded-2xl border border-amber-100">
+                        <label class="block text-amber-900 font-bold mb-1">الرصيد الافتتاحي للكاش (نقدية الصندوق المتوفرة)</label>
+                        <input type="number" id="init_cash" placeholder="0.00" step="0.01" class="w-full p-2.5 bg-white border border-amber-200 rounded-xl font-bold text-sm outline-none focus:ring-2 ring-amber-500">
+                    </div>
+                    <div class="bg-blue-50/60 p-4 rounded-2xl border border-blue-100">
+                        <label class="block text-blue-900 font-bold mb-1">الرصيد الافتتاحي للبنك (حساب الشبكة والتحويلات الأساسي)</label>
+                        <input type="number" id="init_bank" placeholder="0.00" step="0.01" class="w-full p-2.5 bg-white border border-blue-200 rounded-xl font-bold text-sm outline-none focus:ring-2 ring-blue-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- البطاقة الجوهرية 2: تفصيل السيولة الفعلية المتوفرة (كاش وبنك) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+                <!-- رصيد الكاش الفعلي -->
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-amber-200">
+                    <div class="flex justify-between items-center text-xs text-amber-800 font-bold mb-2">
+                        <span>💵 نقدية الدرج (الكاش المتوفر)</span>
+                        <span class="bg-amber-100 px-2 py-0.5 rounded-full">فعلي</span>
+                    </div>
+                    <div class="text-3xl font-black text-amber-950 mb-2">
+                        <span id="v2-live-cash">0.00</span> <small class="text-xs">ر.س</small>
+                    </div>
+                    <div class="text-[11px] text-gray-500 space-y-1 pt-2 border-t">
+                        <div>افتتاحي: <span id="v2-sub-init-cash" class="font-bold">0.00</span></div>
+                        <div>مبيعات كاش: <span id="v2-sub-sales-cash" class="font-bold text-green-700">+0.00</span></div>
+                        <div>مصروف كاش: <span id="v2-sub-exp-cash" class="font-bold text-red-600">-0.00</span></div>
+                    </div>
+                </div>
+
+                <!-- رصيد البنك الفعلي -->
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-blue-200">
+                    <div class="flex justify-between items-center text-xs text-blue-800 font-bold mb-2">
+                        <span>💳 رصيد البنك (الشبكة والتحويلات)</span>
+                        <span class="bg-blue-100 px-2 py-0.5 rounded-full">فعلي</span>
+                    </div>
+                    <div class="text-3xl font-black text-blue-950 mb-2">
+                        <span id="v2-live-bank">0.00</span> <small class="text-xs">ر.س</small>
+                    </div>
+                    <div class="text-[11px] text-gray-500 space-y-1 pt-2 border-t">
+                        <div>افتتاحي: <span id="v2-sub-init-bank" class="font-bold">0.00</span></div>
+                        <div>مبيعات شبكة/تحويل: <span id="v2-sub-sales-bank" class="font-bold text-green-700">+0.00</span></div>
+                        <div>مصروف شبكة: <span id="v2-sub-exp-card" class="font-bold text-red-600">-0.00</span></div>
+                    </div>
+                </div>
+
+                <!-- إجمالي السيولة المتاحة -->
+                <div class="bg-gradient-to-br from-roast-900 to-roast-950 text-white p-6 rounded-3xl shadow-md flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs text-roast-300 font-bold block mb-1">🏦 إجمالي السيولة المتوفرة (كاش + بنك)</span>
+                        <div class="text-3xl font-black text-amber-300 mb-2">
+                            <span id="v2-live-total-liquidity">0.00</span> <small class="text-xs text-white">ر.س</small>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-roast-200 pt-2 border-t border-white/10">
+                        صافي المبالغ المالية المتواجدة تحت يد المحمصة حالياً
+                    </div>
+                </div>
+            </div>
+
+            <!-- ملخص الدخل والأرباح والمبيعات -->
+            <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-roast-100 mb-6">
+                <h3 class="text-base font-bold text-roast-950 mb-4 pb-2 border-b">ملخص العمليات والأرباح التشغيلية</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div class="bg-gray-50 p-4 rounded-2xl border">
+                        <span class="block text-xs text-gray-500 mb-1">إجمالي المبيعات الشاملة</span>
+                        <span id="v2-stat-total-sales" class="text-xl font-bold text-gray-800">0.00</span>
+                    </div>
+                    <div class="bg-red-50/60 p-4 rounded-2xl border border-red-100">
+                        <span class="block text-xs text-red-700 mb-1">إجمالي المصروفات</span>
+                        <span id="v2-stat-total-exp" class="text-xl font-bold text-red-700">0.00</span>
+                    </div>
+                    <div class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-100">
+                        <span class="block text-xs text-emerald-800 mb-1">صافي الدخل التشغيلي</span>
+                        <span id="v2-stat-net-income" class="text-xl font-black text-emerald-800">0.00</span>
+                    </div>
+                    <div class="bg-amber-50/60 p-4 rounded-2xl border border-amber-100">
+                        <span class="block text-xs text-amber-800 mb-1">الآجل المتبقي (غير مسدد)</span>
+                        <span id="v2-stat-unpaid-debt" class="text-xl font-bold text-amber-900">0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- سجل تحويلات وتصدير الأموال -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-roast-100 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-sm font-bold text-roast-950 flex items-center gap-2">
+                        <span>💸</span> <span>سجل عمليات تصدير وتحويل الأموال (بين الصندوق والبنك)</span>
+                    </h3>
+                    <button onclick="openV2TransferModal()" class="text-xs bg-amber-50 text-amber-900 hover:bg-amber-100 px-3 py-1 rounded-xl font-bold border border-amber-200">
+                        + إضافة تحويل
+                    </button>
+                </div>
+                <div id="v2-transfers-container" class="space-y-2.5 max-h-60 overflow-y-auto"></div>
+            </div>
+
+            <!-- منطقة الخطر: الأرشفة الآمنة وتصفير الجرد -->
+            <div class="bg-red-50 border border-red-200 p-6 rounded-3xl">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-base font-bold text-red-900 mb-1">📦 أرشفة وتصفير الدورة المحاسبية</h4>
+                        <p class="text-xs text-red-700">
+                            سيتم تنزيل ملف Excel شامل لكافة بيانات المبيعات والمخزون والتحويلات تلقائياً قبل أي تفريغ، وتتطلب تأكيد الرقم السري.
+                        </p>
+                    </div>
+                    <button onclick="archiveAndResetV2()" class="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-2xl font-bold text-xs shadow-md transition-all flex items-center gap-1.5 self-start md:self-auto">
+                        <span>تصدير نسخة كاملة والتصفير</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 3. المودالات التفاعلية (Modals for PIN & Actions)              -->
+    <!-- ============================================================== -->
+
+    <!-- مودال كلمة السر لبطاقة أبو فهد (3337) -->
+    <div id="af-pin-modal" style="display:none;" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 md:p-8 max-w-sm w-full text-center shadow-2xl border border-amber-200 animate__animated animate__zoomIn">
+            <div class="w-16 h-16 bg-amber-50 text-amber-900 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 border border-amber-200">
+                👤
+            </div>
+            <h3 class="text-xl font-black text-amber-950 mb-1">بطاقة أبو فهد</h3>
+            <p class="text-xs text-gray-500 mb-4">أدخل الرقم السري للوصول للبطاقة الخاصة</p>
+            <input type="password" id="af-pin-input" placeholder="••••" maxlength="8" class="w-full text-center tracking-widest text-2xl p-3 border-2 border-amber-200 rounded-2xl mb-4 font-bold outline-none focus:ring-2 ring-amber-500">
+            <div class="flex gap-2">
+                <button onclick="verifyAbuFahadPin()" class="flex-1 bg-amber-800 hover:bg-amber-900 text-white py-3 rounded-xl font-bold text-sm shadow-md transition-all">
+                    تأكيد الدخول
+                </button>
+                <button onclick="closeAbuFahadModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-bold text-sm transition-all">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال كلمة السر للإدارة (1054) -->
+    <div id="admin-pin-modal" style="display:none;" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 md:p-8 max-w-sm w-full text-center shadow-2xl border border-gray-200 animate__animated animate__zoomIn">
+            <div class="w-16 h-16 bg-roast-50 text-roast-900 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 border border-roast-200">
+                🔐
+            </div>
+            <h3 class="text-xl font-black text-roast-950 mb-1">لوحة الإدارة</h3>
+            <p class="text-xs text-gray-500 mb-4">أدخل الرقم السري للإدارة والتقارير المالية</p>
+            <input type="password" id="admin-pin-input" placeholder="••••" maxlength="8" class="w-full text-center tracking-widest text-2xl p-3 border-2 border-roast-200 rounded-2xl mb-4 font-bold outline-none focus:ring-2 ring-roast-500">
+            <div class="flex gap-2">
+                <button onclick="verifyAdminPin()" class="flex-1 bg-roast-900 hover:bg-roast-800 text-white py-3 rounded-xl font-bold text-sm shadow-md transition-all">
+                    تأكيد الدخول
+                </button>
+                <button onclick="closeAdminPinModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-bold text-sm transition-all">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال تحويل الأموال بين الصندوق والشبكة -->
+    <div id="transfer-modal" style="display:none;" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-amber-200 animate__animated animate__zoomIn text-right">
+            <div class="flex justify-between items-center mb-4 pb-2 border-b">
+                <h3 class="text-lg font-bold text-roast-950 flex items-center gap-2">
+                    <span>💸</span> <span>تحويل وتصدير أموال</span>
+                </h3>
+                <button onclick="closeV2TransferModal()" class="text-gray-400 hover:text-gray-700 text-xl font-bold">×</button>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs font-bold text-gray-600 mb-1.5">اتجاه العملية</label>
+                <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+                    <button type="button" id="dir-cashToBank" onclick="setTransferDir('cashToBank')" class="p-2.5 rounded-xl border-2 border-amber-600 bg-amber-50 text-amber-900">
+                        من الصندوق إلى البنك (إيداع)
+                    </button>
+                    <button type="button" id="dir-bankToCash" onclick="setTransferDir('bankToCash')" class="p-2.5 rounded-xl border border-gray-200 bg-white text-gray-700">
+                        من البنك إلى الصندوق (سحب)
+                    </button>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs font-bold text-gray-600 mb-1">المبلغ (ريال)</label>
+                <input type="number" id="v2_tr_amount" placeholder="0.00" step="0.01" class="w-full p-2.5 border rounded-xl font-bold text-sm outline-none focus:ring-2 ring-roast-500">
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs font-bold text-gray-600 mb-1">التاريخ</label>
+                <input type="date" id="v2_tr_date" class="w-full p-2.5 border rounded-xl font-bold text-xs outline-none">
+            </div>
+            <div class="mb-4">
+                <label class="block text-xs font-bold text-gray-600 mb-1">بيان / ملاحظة التحويل</label>
+                <textarea id="v2_tr_note" placeholder="مثلاً: إيداع مبيعات الأسبوع بالبنك..." class="w-full p-2.5 border rounded-xl text-xs outline-none h-20"></textarea>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="saveV2Transfer()" class="flex-1 bg-roast-900 hover:bg-roast-800 text-white py-3 rounded-xl font-bold text-sm shadow-md transition-all">
+                    تنفيذ العملية
+                </button>
+                <button onclick="closeV2TransferModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-bold text-sm transition-all">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال تحديث حالة سداد الآجل -->
+    <div id="debt-modal" style="display:none;" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-amber-200 animate__animated animate__zoomIn text-right">
+            <h3 class="text-base font-bold text-roast-950 mb-2">تحديث حالة سداد الآجل</h3>
+            <p class="text-xs text-gray-500 mb-4">اختر حالة السداد وطريقة الاستلام ليتم تحديث الأرصدة تلقائياً:</p>
+            <input type="hidden" id="debt-active-row-id">
+            <div class="space-y-2 text-xs font-bold mb-4">
+                <button onclick="applyDebtStatus('paid_cash')" class="w-full p-3 rounded-xl bg-green-50 border-2 border-green-300 text-green-800 hover:bg-green-100 flex justify-between items-center">
+                    <span>🟢 تم السداد نقداً (كاش في الدرج)</span>
+                    <span>✓</span>
+                </button>
+                <button onclick="applyDebtStatus('paid_bank')" class="w-full p-3 rounded-xl bg-blue-50 border-2 border-blue-300 text-blue-800 hover:bg-blue-100 flex justify-between items-center">
+                    <span>🔵 تم السداد شبكة / تحويل بنكي</span>
+                    <span>✓</span>
+                </button>
+                <button onclick="applyDebtStatus('unpaid')" class="w-full p-3 rounded-xl bg-red-50 border-2 border-red-300 text-red-800 hover:bg-red-100 flex justify-between items-center">
+                    <span>🔴 لم يتم السداد (مستحق وغير مسدد)</span>
+                    <span>✗</span>
+                </button>
+            </div>
+            <button onclick="closeDebtModal()" class="w-full bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold text-xs transition-all">
+                إغلاق
             </button>
         </div>
-    </section>
+    </div>
 
     <script>
-        // Firebase Realtime Database (Compat)
-        const firebaseConfig = {
-          apiKey: "AIzaSyChZXpcoakpQ72xjOvd9tcDXs848pFHZEI",
-          authDomain: "sinf-accounting.firebaseapp.com",
-          projectId: "sinf-accounting",
-          storageBucket: "sinf-accounting.firebasestorage.app",
-          messagingSenderId: "261003597128",
-          appId: "1:261003597128:web:a384784b3d1a10125dcf7d",
-          measurementId: "G-SPSDDXFQSP",
-          databaseURL: "https://sinf-accounting-default-rtdb.europe-west1.firebasedatabase.app"
-        };
-
-        let db = null;
-        const SANAF_PATH = 'sanaf_data';
-
-        // Default values (will be replaced by Firebase on load)
-        let products = ['برازيلي', 'إثيوبي', 'كولومبي'];
-        let lastCashBalance = 0;
-        let salesData = [];
-        let cashData = [];
-        let jardData = [];
-        let stockData = [];
-        let notesData = [];
-        let moneyTransfers = [];
-
-        function renderAllTables() {
-            renderSalesTable();
-            renderCashTable();
-            renderJardTable();
-            renderStockTable();
-            renderSettingsList();
-            renderNotes();
-            if (document.getElementById('c_prev')) document.getElementById('c_prev').value = lastCashBalance;
-            if (document.getElementById('cash-page')?.classList.contains('active')) fillCashPageFromSales();
-            if (typeof initCreditCells === 'function') initCreditCells();
-        }
-
-        function readLocalBackupForMigration() {
-            try {
-                const lp = JSON.parse(localStorage.getItem('roastery_products') || 'null');
-                const ls = JSON.parse(localStorage.getItem('roastery_sales') || 'null');
-                const lc = JSON.parse(localStorage.getItem('roastery_cash') || 'null');
-                const lj = JSON.parse(localStorage.getItem('roastery_jard') || 'null');
-                const lst = JSON.parse(localStorage.getItem('roastery_stock') || 'null');
-                const ln = JSON.parse(localStorage.getItem('roastery_notes') || 'null');
-                const lmt = JSON.parse(localStorage.getItem('roastery_moneyTransfers') || 'null');
-                const llb = parseFloat(localStorage.getItem('roastery_lastBalance'));
-                const hasAny =
-                    (Array.isArray(lp) && lp.length) ||
-                    (Array.isArray(ls) && ls.length) ||
-                    (Array.isArray(lc) && lc.length) ||
-                    (Array.isArray(lj) && lj.length) ||
-                    (Array.isArray(lst) && lst.length) ||
-                    (Array.isArray(ln) && ln.length) ||
-                    (Array.isArray(lmt) && lmt.length) ||
-                    Number.isFinite(llb);
-
-                if (!hasAny) return null;
-                return {
-                    products: Array.isArray(lp) ? lp : products,
-                    lastCashBalance: Number.isFinite(llb) ? llb : lastCashBalance,
-                    salesData: Array.isArray(ls) ? ls : [],
-                    cashData: Array.isArray(lc) ? lc : [],
-                    jardData: Array.isArray(lj) ? lj : [],
-                    stockData: Array.isArray(lst) ? lst : [],
-                    notesData: Array.isArray(ln) ? ln : [],
-                    moneyTransfers: Array.isArray(lmt) ? lmt : [],
-                };
-            } catch (e) {
-                return null;
-            }
-        }
-
-        function applyCloudData(payload) {
-            if (!payload || typeof payload !== 'object') return;
-            products = Array.isArray(payload.products) ? payload.products : products;
-            lastCashBalance = parseFloat(payload.lastCashBalance) || 0;
-            salesData = Array.isArray(payload.salesData) ? payload.salesData : [];
-            cashData = Array.isArray(payload.cashData) ? payload.cashData : [];
-            jardData = Array.isArray(payload.jardData) ? payload.jardData : [];
-            stockData = Array.isArray(payload.stockData) ? payload.stockData : [];
-            notesData = Array.isArray(payload.notesData) ? payload.notesData : [];
-            moneyTransfers = Array.isArray(payload.moneyTransfers) ? payload.moneyTransfers : [];
-        }
-
-        function getCurrentPayload() {
-            return {
-                products,
-                lastCashBalance,
-                salesData,
-                cashData,
-                jardData,
-                stockData,
-                notesData,
-                moneyTransfers,
-                updatedAt: Date.now()
-            };
-        }
-
-        async function initFirebaseAndSync() {
-            try {
-                if (!firebase.apps?.length) firebase.initializeApp(firebaseConfig);
-                db = firebase.database();
-            } catch (e) {
-                db = null;
-            }
-
-            if (!db) {
-                renderAllTables();
-                return;
-            }
-
-            const ref = db.ref(SANAF_PATH);
-
-            // One-time fetch: if empty, migrate from localStorage once (optional) then seed Firebase.
-            try {
-                const snap = await ref.get();
-                if (!snap.exists()) {
-                    const migrated = readLocalBackupForMigration();
-                    const seed = migrated || getCurrentPayload();
-                    await ref.set(seed);
-                } else {
-                    applyCloudData(snap.val());
-                }
-            } catch (e) {
-                // If read fails, fall back to defaults but still start UI
-            }
-
-            renderAllTables();
-
-            // Realtime sync: update UI when data changes from other devices
-            ref.on('value', (snapshot) => {
-                const payload = snapshot.val();
-                if (!payload) return;
-                applyCloudData(payload);
-                renderAllTables();
-            });
-        }
-
-        window.onload = function() {
-            initFirebaseAndSync();
-        };
-
-        function showPage(id) {
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-            
-            if(id === 'items-page') renderJardHeader();
-            if(id === 'stock-page') renderStockHeader();
-            if(id === 'cash-page') fillCashPageFromSales();
-            
-            const today = new Date().toISOString().split('T')[0];
-            ['c_date', 's_date', 'j_date', 'stock_date'].forEach(fieldId => {
-                if(document.getElementById(fieldId)) document.getElementById(fieldId).value = today;
-            });
-        }
-
-        function fillCashPageFromSales() {
-            // تعبئة تلقائية لخانات الصندوق: إجمالي مبيعات الكاش + إجمالي مصروفات الكاش
-            const sales = (salesData || [])
-                .filter(s => !s.deleted)
-                .reduce((acc, s) => acc + (parseFloat(s.cash) || 0), 0);
-
-            const exp = (salesData || [])
-                .filter(s => !s.deleted)
-                .reduce((acc, s) => acc + (parseFloat(s.expCash) || 0), 0);
-
-            const cSales = document.getElementById('c_sales');
-            const cExp = document.getElementById('c_exp');
-            if(cSales) cSales.value = sales.toFixed(2);
-            if(cExp) cExp.value = exp.toFixed(2);
-
-            if(typeof liveCalculate === 'function') liveCalculate();
-        }
-
-        function checkPassword() {
-            const pass = prompt("أدخل الرقم السري للعملية:");
-            if (pass === "1054") return true;
-            alert("الرقم السري خاطئ!");
-            return false;
-        }
-
-        function saveData() {
-            // Firebase is the primary storage now (sanaf_data/)
-            if (db) {
-                db.ref(SANAF_PATH).set(getCurrentPayload());
-            }
-        }
-
-        // دالة لطلب الملاحظة عند إدخال مصروف
-        function askForNote(targetId) {
-            const note = prompt("أدخل ملاحظة لهذا المصروف:");
-            if (note) {
-                document.getElementById(targetId).value = note;
-            }
-        }
-
-        function addSaleRow() {
-            const date = document.getElementById('s_date').value;
-            if(!date) return alert("حدد التاريخ!");
-            
-            const row = {
-                id: Date.now(), 
-                date, 
-                deleted: false,
-                cash: parseFloat(document.getElementById('s_cash').value) || 0,
-                card: parseFloat(document.getElementById('s_card').value) || 0,
-                transfer: parseFloat(document.getElementById('s_transfer').value) || 0,
-                debt: parseFloat(document.getElementById('s_debt').value) || 0,
-                expCash: parseFloat(document.getElementById('s_expCash').value) || 0,
-                expCard: parseFloat(document.getElementById('s_expCard').value) || 0,
-                expCashNote: document.getElementById('expCashNote').value || "",
-                expCardNote: document.getElementById('expCardNote').value || ""
-            };
-            
-            row.total = row.cash + row.card + row.transfer + row.debt;
-            salesData.unshift(row);
-            
-            // تصفير الحقول
-            ['s_cash', 's_card', 's_transfer', 's_debt', 's_expCash', 's_expCard', 'expCashNote', 'expCardNote'].forEach(id => {
-                document.getElementById(id).value = "";
-            });
-
-            saveData();
-            renderSalesTable();
-        }
-
-        function renderSalesTable() {
-            const tbody = document.getElementById('sales-tbody');
-            if(!tbody) return;
-            tbody.innerHTML = salesData.map(row => `
-                <tr class="hover:bg-amber-50 border-b ${row.deleted ? 'is-deleted' : ''}">
-                    <td class="p-2 border-r">${row.date}</td>
-                    <td class="p-2 border-r">${row.cash}</td>
-                    <td class="p-2 border-r">${row.card}</td>
-                    <td class="p-2 border-r">${row.transfer}</td>
-                    <td class="p-2 border-r">${row.debt}</td>
-                    <td class="p-2 border-r bg-amber-50">${row.total}</td>
-                    <td class="p-2 border-r ${row.expCashNote ? 'has-note' : ''}" data-note="${row.expCashNote}">${row.expCash}</td>
-                    <td class="p-2 border-r ${row.expCardNote ? 'has-note' : ''}" data-note="${row.expCardNote}">${row.expCard}</td>
-                    <td class="p-2 border-r no-export"><button onclick="deleteItem('sales', ${row.id})" class="text-red-400">×</button></td>
-                </tr>`).join('');
-        }
-
-        // بقية الدوال الفنية للنظام (المخزون، الإعدادات، الملاحظات...)
-        function renderStockHeader() {
-            const thead = document.getElementById('stock-thead');
-            const inputs = document.getElementById('stock-dynamic-inputs');
-            if(!thead || !inputs) return;
-            let row1 = `<tr><th rowspan="2" class="p-3 border-r border-blue-700">التاريخ</th>`;
-            let row2 = `<tr>`;
-            inputs.innerHTML = "";
-            products.forEach((p, idx) => {
-                row1 += `<th colspan="3" class="p-2 border-r border-blue-700 bg-blue-800">${p}</th>`;
-                row2 += `<th class="p-1 border-r border-blue-700 bg-blue-700 w-12 text-[10px]">كيلو</th>
-                         <th class="p-1 border-r border-blue-700 bg-blue-600 w-12 text-[10px]">ربع</th>
-                         <th class="p-1 border-r border-blue-700 bg-red-100 text-red-800 w-12 text-[10px]">متبقي</th>`;
-                inputs.innerHTML += `
-                    <div class="border-l-2 border-blue-100 px-2">
-                        <span class="text-[10px] font-bold block mb-1 text-blue-900">${p}</span>
-                        <div class="flex gap-1">
-                            <input type="number" placeholder="كيلو" class="stock-input w-12 p-1 text-xs border rounded" data-idx="${idx}" data-type="0">
-                            <input type="number" placeholder="ربع" class="stock-input w-12 p-1 text-xs border rounded" data-idx="${idx}" data-type="1">
-                            <input type="number" placeholder="متبقي" class="stock-input w-12 p-1 text-xs border rounded bg-red-50 border-red-200" data-idx="${idx}" data-type="2">
-                        </div>
-                    </div>`;
-            });
-            row1 += `<th rowspan="2" class="p-3 border-r border-blue-700 no-export">حذف</th></tr>`;
-            row2 += `</tr>`;
-            thead.innerHTML = row1 + row2;
-        }
-
-        function saveStockRow() {
-            const date = document.getElementById('stock_date').value;
-            if(!date) return alert("حدد التاريخ!");
-            let values = [];
-            document.querySelectorAll('.stock-input').forEach(input => {
-                values.push(input.value || "0");
-                input.value = "";
-            });
-            stockData.unshift({ id: Date.now(), date, values, deleted: false });
-            saveData();
-            renderStockTable();
-        }
-
-        function renderStockTable() {
-            const tbody = document.getElementById('stock-tbody');
-            if(!tbody) return;
-            tbody.innerHTML = stockData.map(row => `
-                <tr class="hover:bg-blue-50 border-b ${row.deleted ? 'is-deleted' : ''}">
-                    <td class="p-2 border-r">${row.date}</td>
-                    ${row.values.map((v, i) => `<td class="p-2 border-r ${i % 3 === 2 ? 'bg-red-50 text-red-600 font-bold' : ''}">${v}</td>`).join('')}
-                    <td class="p-2 border-r no-export"><button onclick="deleteItem('stock', ${row.id})" class="text-red-400">×</button></td>
-                </tr>`).join('');
-        }
-
-        function renderJardHeader() {
-            const thead = document.getElementById('jard-thead');
-            const inputs = document.getElementById('dynamic-inputs');
-            if(!thead || !inputs) return;
-            let row1 = `<tr><th rowspan="2" class="p-3 border-r border-amber-700">التاريخ</th><th rowspan="2" class="p-3 border-r border-amber-700">أدوات</th>`;
-            let row2 = `<tr>`;
-            inputs.innerHTML = "";
-            products.forEach((p, idx) => {
-                row1 += `<th colspan="2" class="p-2 border-r border-amber-700 bg-amber-800">${p}</th>`;
-                row2 += `<th class="p-1 border-r border-amber-700 bg-amber-700 w-12 text-[10px]">كيلو</th><th class="p-1 border-r border-amber-700 bg-amber-600 w-12 text-[10px]">ربع</th>`;
-                inputs.innerHTML += `
-                    <div class="border-l-2 border-amber-100 px-2">
-                        <span class="text-[10px] font-bold block mb-1 text-amber-900">${p}</span>
-                        <div class="flex gap-1">
-                            <input type="number" placeholder="كيلو" class="jard-input w-12 p-1 text-xs border rounded" data-idx="${idx}" data-type="kg">
-                            <input type="number" placeholder="ربع" class="jard-input w-12 p-1 text-xs border rounded" data-idx="${idx}" data-type="r">
-                        </div>
-                    </div>`;
-            });
-            row1 += `<th rowspan="2" class="p-3 border-r border-amber-700 no-export">حذف</th></tr>`;
-            row2 += `</tr>`;
-            thead.innerHTML = row1 + row2;
-        }
-
-        function saveJardRow() {
-            const date = document.getElementById('j_date').value;
-            const tools = document.getElementById('j_tools').value || "0";
-            if(!date) return alert("حدد التاريخ!");
-            let values = [];
-            document.querySelectorAll('.jard-input').forEach(input => {
-                values.push(input.value || "0");
-                input.value = "";
-            });
-            jardData.unshift({ id: Date.now(), date, tools, values, deleted: false });
-            document.getElementById('j_tools').value = "";
-            saveData();
-            renderJardTable();
-        }
-
-        function renderJardTable() {
-            const tbody = document.getElementById('jard-tbody');
-            if(!tbody) return;
-            tbody.innerHTML = jardData.map(row => `
-                <tr class="hover:bg-amber-50 border-b ${row.deleted ? 'is-deleted' : ''}">
-                    <td class="p-2 border-r">${row.date}</td><td class="p-2 border-r">${row.tools}</td>
-                    ${row.values.map(v => `<td class="p-2 border-r">${v}</td>`).join('')}
-                    <td class="p-2 border-r no-export"><button onclick="deleteItem('jard', ${row.id})" class="text-red-400">×</button></td>
-                </tr>`).join('');
-        }
-
-        function deleteItem(type, id) {
-            let target = (type==='sales') ? salesData : (type==='cash') ? cashData : (type==='jard') ? jardData : (type==='stock') ? stockData : notesData;
-            const idx = target.findIndex(x => x.id === id);
-            if(idx !== -1) {
-                target[idx].deleted = true;
-                saveData();
-                if(type === 'sales') renderSalesTable();
-                else if(type === 'cash') renderCashTable();
-                else if(type === 'jard') renderJardTable();
-                else if(type === 'stock') renderStockTable();
-                else if(type === 'notes') renderNotes();
-            }
-        }
-
-        function exportToExcel(tableID, filename) {
-            const table = document.getElementById(tableID);
-            const wb = XLSX.utils.table_to_book(table, {sheet: "Sheet1"});
-            XLSX.writeFile(wb, filename + ".xlsx");
-        }
-
-        function addNewProduct() {
-            const name = document.getElementById('new-item-name').value;
-            if(!name) return;
-            products.push(name);
-            document.getElementById('new-item-name').value = "";
-            saveData();
-            renderSettingsList();
-        }
-
-        function renderSettingsList() {
-            const list = document.getElementById('product-list');
-            if(!list) return;
-            list.innerHTML = products.map((p, i) => `
-                <div class="flex justify-between bg-gray-50 p-2 rounded-lg border">
-                    <span>${p}</span>
-                    <button onclick="removeProduct(${i})" class="text-red-500 font-bold">حذف</button>
-                </div>`).join('');
-        }
-
-        function removeProduct(i) {
-            if(confirm("هل أنت متأكد من حذف هذا الصنف من القائمة؟")) {
-                products.splice(i, 1);
-                saveData();
-                renderSettingsList();
-            }
-        }
-
-        function addNote() {
-            const text = document.getElementById('note-text').value;
-            if(!text) return;
-            notesData.unshift({ id: Date.now(), text, date: new Date().toLocaleString(), deleted: false });
-            document.getElementById('note-text').value = "";
-            saveData();
-            renderNotes();
-        }
-
-        function renderNotes() {
-            const container = document.getElementById('notes-container');
-            if(!container) return;
-            container.innerHTML = notesData.map(n => `
-                <div class="bg-white p-4 rounded-xl shadow border-r-4 border-amber-600 ${n.deleted ? 'is-deleted' : ''}">
-                    <p class="mb-2">${n.text}</p>
-                    <div class="flex justify-between text-xs text-gray-400 italic">
-                        <span>${n.date}</span>
-                        <button onclick="deleteItem('notes', ${n.id})" class="text-red-300">حذف</button>
-                    </div>
-                </div>`).join('');
-        }
-
-        function openSecret(){
-            if (!checkPassword()) return;
-            calculateSecret();
-            calculateStockSummary();
-            renderMoneyTransfers();
-            showPage("secret-page");
-        }
-
-        function calculateSecret(){
-            let cash = 0, card = 0, transfer = 0, expCash = 0, expCard = 0;
-            salesData.forEach(s=>{
-                if(s.deleted) return;
-                cash += s.cash || 0; card += s.card || 0; transfer += s.transfer || 0;
-                expCash += s.expCash || 0; expCard += s.expCard || 0;
-            });
-
-            // تطبيق عمليات تصدير الأموال اليدوية (تخصم من المرسل وتضاف للمستقبل)
-            moneyTransfers.forEach(t => {
-                if(t.deleted) return;
-                const amount = parseFloat(t.amount) || 0;
-                if(amount <= 0) return;
-                if(t.direction === 'cashToCard') {
-                    cash -= amount;
-                    card += amount;
-                } else if(t.direction === 'cardToCash') {
-                    card -= amount;
-                    cash += amount;
-                }
-            });
-
-            const totalExp = expCash + expCard;
-            const total = (cash + card + transfer) - totalExp;
-            document.getElementById("sec-cash").innerText = cash.toFixed(2);
-            document.getElementById("sec-card").innerText = card.toFixed(2);
-            document.getElementById("sec-exp-cash").innerText = expCash.toFixed(2);
-            document.getElementById("sec-exp-card").innerText = expCard.toFixed(2);
-            document.getElementById("sec-exp-total").innerText = totalExp.toFixed(2);
-            document.getElementById("sec-total").innerText = total.toFixed(2);
-
-            // عرض مبلغ التحويل (من عمود "تحويل" في إجمالي المبيعات) بجانب إجمالي الشبكة
-            const transferParen = document.getElementById("sec-transfer-paren");
-            if (transferParen) transferParen.innerText = `(تحويل: ${transfer.toFixed(2)})`;
-        }
-
-        function renderMoneyTransfers() {
-            const container = document.getElementById('money-transfers-container');
-            if(!container) return;
-            const list = moneyTransfers.filter(t => !t.deleted);
-            if(list.length === 0) {
-                container.innerHTML = `<div class="text-sm text-gray-500 italic">لا توجد عمليات تصدير أموال حتى الآن.</div>`;
-                return;
-            }
-            container.innerHTML = list.map(t => {
-                const dirText = t.direction === 'cashToCard' ? 'من الصندوق إلى الشبكة' : 'من الشبكة إلى الصندوق';
-                return `
-                    <div class="bg-white border border-amber-100 rounded-xl p-3">
-                        <div class="flex justify-between text-xs text-gray-500 italic">
-                            <span>${t.date}</span>
-                            <span class="font-bold text-amber-900">${dirText}</span>
-                        </div>
-                        <div class="mt-1 text-right">
-                            <span class="font-bold text-amber-900">المبلغ:</span>
-                            <span class="font-bold">${(parseFloat(t.amount) || 0).toFixed(2)}</span>
-                        </div>
-                        <div class="mt-2 text-right text-sm text-gray-700">${t.note ? t.note : ''}</div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function openMoneyTransferModal() {
-            const modalId = 'money-transfer-modal';
-            const existing = document.getElementById(modalId);
-            if(existing) existing.remove();
-
-            const today = new Date().toISOString().split('T')[0];
-            let direction = 'cashToCard';
-
-            const overlay = document.createElement('div');
-            overlay.id = modalId;
-            overlay.style.position = 'fixed';
-            overlay.style.inset = '0';
-            overlay.style.background = 'rgba(0,0,0,0.45)';
-            overlay.style.zIndex = 99999;
-            overlay.style.display = 'flex';
-            overlay.style.alignItems = 'center';
-            overlay.style.justifyContent = 'center';
-            overlay.innerHTML = `
-                <div class="bg-white rounded-2xl shadow-xl border border-amber-100 w-full max-w-md p-5 text-right">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-xl font-bold text-amber-900">💸 تصدير أموال</h3>
-                        <button type="button" id="mt-close" class="text-red-400 font-bold text-xl" style="line-height:1;">×</button>
-                    </div>
-
-                    <div class="mb-3">
-                        <div class="text-sm font-bold text-gray-700 mb-2">اختر الاتجاه</div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" id="mt-cashToCard" class="px-3 py-2 rounded-xl font-bold border transition-all bg-amber-50 border-amber-200 text-amber-900">
-                                من الصندوق إلى الشبكة
-                            </button>
-                            <button type="button" id="mt-cardToCash" class="px-3 py-2 rounded-xl font-bold border transition-all bg-white border-gray-200 text-gray-700">
-                                من الشبكة إلى الصندوق
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="block text-xs text-gray-500 mb-1">المبلغ</label>
-                        <input type="number" id="mt-amount" min="0" step="0.01" placeholder="0.00" class="w-full p-2 bg-gray-50 border rounded-lg outline-none focus:ring-2 focus:ring-amber-500">
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="block text-xs text-gray-500 mb-1">التاريخ</label>
-                        <input type="date" id="mt-date" class="w-full p-2 bg-gray-50 border rounded-lg outline-none focus:ring-2 focus:ring-amber-500" value="${today}">
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="block text-xs text-gray-500 mb-1">ملاحظة</label>
-                        <textarea id="mt-note" placeholder="اكتب الملاحظة..." class="w-full p-2 bg-gray-50 border rounded-lg outline-none focus:ring-2 focus:ring-amber-500 h-24"></textarea>
-                    </div>
-
-                    <div class="flex gap-2">
-                        <button type="button" id="mt-save" class="flex-1 bg-amber-800 text-white py-3 rounded-xl font-bold hover:bg-amber-900 shadow-md">
-                            حفظ
-                        </button>
-                        <button type="button" id="mt-cancel" class="flex-1 bg-white text-amber-900 py-3 rounded-xl font-bold border border-amber-200 hover:bg-amber-50">
-                            إلغاء
-                        </button>
-                    </div>
-                </div>
-            `;
-
-            document.body.appendChild(overlay);
-
-            const cashToCardBtn = overlay.querySelector('#mt-cashToCard');
-            const cardToCashBtn = overlay.querySelector('#mt-cardToCash');
-            const amountInput = overlay.querySelector('#mt-amount');
-            const dateInput = overlay.querySelector('#mt-date');
-            const noteInput = overlay.querySelector('#mt-note');
-
-            function setActiveDir(nextDir) {
-                direction = nextDir;
-                const isCashToCard = direction === 'cashToCard';
-                cashToCardBtn.className = isCashToCard
-                    ? 'px-3 py-2 rounded-xl font-bold border transition-all bg-amber-50 border-amber-200 text-amber-900'
-                    : 'px-3 py-2 rounded-xl font-bold border transition-all bg-white border-gray-200 text-gray-700';
-                cardToCashBtn.className = !isCashToCard
-                    ? 'px-3 py-2 rounded-xl font-bold border transition-all bg-amber-50 border-amber-200 text-amber-900'
-                    : 'px-3 py-2 rounded-xl font-bold border transition-all bg-white border-gray-200 text-gray-700';
-            }
-
-            cashToCardBtn.addEventListener('click', () => setActiveDir('cashToCard'));
-            cardToCashBtn.addEventListener('click', () => setActiveDir('cardToCash'));
-            setActiveDir(direction);
-
-            overlay.querySelector('#mt-close').addEventListener('click', () => overlay.remove());
-            overlay.querySelector('#mt-cancel').addEventListener('click', () => overlay.remove());
-
-            overlay.addEventListener('click', (ev) => {
-                if(ev.target === overlay) overlay.remove();
-            });
-
-            overlay.querySelector('#mt-save').addEventListener('click', () => {
-                const amount = parseFloat(amountInput.value);
-                const date = dateInput.value;
-                const note = (noteInput.value || '').trim();
-
-                if(isNaN(amount) || amount <= 0) return alert('أدخل مبلغ صحيح!');
-                if(!date) return alert('حدد التاريخ!');
-                if(!note) return alert('اكتب ملاحظة!');
-
-                moneyTransfers.unshift({
-                    id: Date.now(),
-                    direction,
-                    amount,
-                    date,
-                    note,
-                    deleted: false
-                });
-
-                saveData();
-                calculateSecret();
-                renderMoneyTransfers();
-                overlay.remove();
-            });
-        }
-
-        function calculateStockSummary() {
-            const container = document.getElementById('stock-summary-content');
-            if(!container) return;
-            // نحسب: المخزون الحالي = مخزون صفحة المخزون - مبيعات صفحة مبيعات الأصناف
-            const stockSummary = {};
-            const soldSummary = {};
-            products.forEach(p => {
-                // stockSummary.m هي "متبقي" بالجرام كما هي في صفحة المخزون (بدون خصم المبيعات)
-                stockSummary[p] = { kg: 0, r: 0, m: 0 };
-                soldSummary[p] = { kg: 0, r: 0 };
-            });
-
-            // مخزون (stockData): values = [kg, r, m] لكل صنف (3 خانات)
-            stockData.forEach(row => {
-                if(row.deleted) return;
-                row.values.forEach((v, i) => {
-                    const pIdx = Math.floor(i / 3);
-                    const type = i % 3;
-                    const pName = products[pIdx];
-                    if(!pName) return;
-
-                    const num = parseFloat(v) || 0;
-                    if(type === 0) stockSummary[pName].kg += num;
-                    else if(type === 1) stockSummary[pName].r += num;
-                    else if(type === 2) stockSummary[pName].m += num;
-                });
-            });
-
-            // مبيعات الأصناف (jardData): values = [kg, r] لكل صنف (خانتان)
-            jardData.forEach(row => {
-                if(row.deleted) return;
-                row.values.forEach((v, i) => {
-                    const pIdx = Math.floor(i / 2);
-                    const type = i % 2; // 0 kg, 1 r
-                    const pName = products[pIdx];
-                    if(!pName) return;
-
-                    const num = parseFloat(v) || 0;
-                    if(type === 0) soldSummary[pName].kg += num;
-                    else if(type === 1) soldSummary[pName].r += num;
-                });
-            });
-
-            const summary = {};
-            products.forEach(p => {
-                const kg = (stockSummary[p].kg || 0) - (soldSummary[p].kg || 0);
-                const r = (stockSummary[p].r || 0) - (soldSummary[p].r || 0);
-                // "متبقي" بالجرام: لا يتم حسابه/خصمه من المبيعات (مهمِل للبيع حسب طلبك)
-                const m = stockSummary[p].m || 0;
-                summary[p] = { kg, r, m };
-            });
-
-            container.innerHTML = products.map(p => `
-                <div class="bg-blue-50 p-3 rounded-2xl border border-blue-100">
-                    <div class="text-xs font-bold text-blue-900 mb-2 border-b border-blue-200 pb-1">${p}</div>
-                    <div class="flex justify-between text-sm"><span>كيلو:</span> <b>${summary[p].kg}</b></div>
-                    <div class="flex justify-between text-sm"><span>ربع:</span> <b>${summary[p].r}</b></div>
-                    <div class="flex justify-between text-sm"><span>متبقي:</span> <b>${summary[p].m}</b></div>
-                </div>`).join('');
-        }
-
-        function archiveAndReset() {
-            if(!confirm("سيتم تصدير نسخة Excel ومسح كافة البيانات الحالية، هل أنت متأكد؟")) return;
-            exportToExcel('sales-table', 'أرشيف_المبيعات');
-            if (db) {
-                db.ref(SANAF_PATH).remove().then(() => location.reload()).catch(() => location.reload());
+// تكوين Firebase
+const firebaseConfig = {
+    apiKey: "AIzaSyChZXpcoakpQ72xjOvd9tcDXs848pFHZEI",
+    authDomain: "sinf-accounting.firebaseapp.com",
+    projectId: "sinf-accounting",
+    storageBucket: "sinf-accounting.firebasestorage.app",
+    messagingSenderId: "261003597128",
+    appId: "1:261003597128:web:a384784b3d1a10125dcf7d",
+    measurementId: "G-SPSDDXFQSP",
+    databaseURL: "https://sinf-accounting-default-rtdb.europe-west1.firebasedatabase.app"
+};
+
+const V2_PATH = 'sanaf_v2_data';
+const AF_PATH = 'sanaf_abufahad_data';
+
+let db = null;
+let transferDirection = 'cashToBank';
+
+// حالة بيانات النظام الجديد
+let v2State = {
+    products: [
+        { id: 'p1', name: 'برازيلي' },
+        { id: 'p2', name: 'إثيوبي' },
+        { id: 'p3', name: 'كولومبي' }
+    ],
+    initialBalances: { cash: 0, bank: 0 },
+    salesData: [],
+    jardData: [],
+    stockData: [],
+    transfers: [],
+    notes: []
+};
+
+// حالة بطاقة أبو فهد المستقلة
+let abuFahadState = {
+    transfers: []
+};
+
+// -------------------------------------------------------------
+// التنقل بين الشاشات
+// -------------------------------------------------------------
+function openOldSystem() {
+    window.location.href = 'old.html';
+}
+
+function openNewSystem() {
+    document.getElementById('gateway-view').classList.remove('active');
+    document.getElementById('gateway-view').style.display = 'none';
+    document.getElementById('new-system-wrapper').style.display = 'block';
+    showV2Page('v2-dashboard');
+}
+
+function goToGateway() {
+    document.getElementById('new-system-wrapper').style.display = 'none';
+    document.getElementById('gateway-view').style.display = 'flex';
+    document.getElementById('gateway-view').classList.add('active');
+}
+
+function showV2Page(pageId) {
+    document.querySelectorAll('.v2-page').forEach(p => p.style.display = 'none');
+    const target = document.getElementById(pageId);
+    if (target) {
+        target.style.display = 'block';
+        target.classList.add('animate__animated', 'animate__fadeIn');
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    ['v2_s_date', 'v2_j_date', 'v2_stock_date', 'v2_tr_date', 'af_date'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = today;
+    });
+
+    if (pageId === 'v2-dashboard') renderDashboardSummary();
+    if (pageId === 'v2-sales-page') renderV2Sales();
+    if (pageId === 'v2-jard-page') { renderV2JardInputs(); renderV2JardTable(); }
+    if (pageId === 'v2-stock-page') { renderV2StockInputs(); renderV2StockTable(); renderV2LiveStockSummary(); }
+    if (pageId === 'v2-settings-page') renderV2ProductsList();
+    if (pageId === 'v2-notes-page') renderV2Notes();
+    if (pageId === 'v2-abufahad-page') renderAbuFahadTable();
+    if (pageId === 'v2-admin-page') renderV2AdminReport();
+}
+
+// -------------------------------------------------------------
+// تهيئة Firebase والمزامنة
+// -------------------------------------------------------------
+async function initApp() {
+    try {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        setCloudBadge(true);
+    } catch (e) {
+        db = null;
+        setCloudBadge(false);
+    }
+
+    loadLocalCache();
+
+    if (db) {
+        db.ref('.info/connected').on('value', snap => {
+            setCloudBadge(!!snap.val());
+        });
+
+        db.ref(V2_PATH).on('value', snap => {
+            const val = snap.val();
+            if (val) {
+                applyV2Cloud(val);
+                saveLocalCache();
+                renderActivePage();
             } else {
-                location.reload();
+                saveV2Cloud();
+            }
+        });
+
+        db.ref(AF_PATH).on('value', snap => {
+            const val = snap.val();
+            if (val) {
+                abuFahadState = val;
+                localStorage.setItem('sanaf_abufahad_cache', JSON.stringify(abuFahadState));
+                if (document.getElementById('v2-abufahad-page').style.display !== 'none') {
+                    renderAbuFahadTable();
+                }
+            } else {
+                saveAbuFahadCloud();
+            }
+        });
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    const dateDisplay = document.getElementById('header-today-date');
+    if (dateDisplay) dateDisplay.innerText = today;
+
+    renderActivePage();
+}
+
+function setCloudBadge(isOnline) {
+    const badge = document.getElementById('cloud-status-badge');
+    const text = document.getElementById('cloud-status-text');
+    if (!badge || !text) return;
+    if (isOnline) {
+        badge.className = 'flex items-center gap-2 bg-green-50 text-green-700 border border-green-200 px-3 py-1 rounded-full text-xs font-bold';
+        text.innerText = 'متصل بالسحابة (Firebase)';
+    } else {
+        badge.className = 'flex items-center gap-2 bg-yellow-50 text-yellow-800 border border-yellow-200 px-3 py-1 rounded-full text-xs font-bold';
+        text.innerText = 'يعمل محلياً (Offline)';
+    }
+}
+
+function loadLocalCache() {
+    try {
+        const c2 = localStorage.getItem('sanaf_v2_cache');
+        if (c2) v2State = JSON.parse(c2);
+        const caf = localStorage.getItem('sanaf_abufahad_cache');
+        if (caf) abuFahadState = JSON.parse(caf);
+    } catch (e) {}
+}
+
+function saveLocalCache() {
+    try {
+        localStorage.setItem('sanaf_v2_cache', JSON.stringify(v2State));
+        localStorage.setItem('sanaf_abufahad_cache', JSON.stringify(abuFahadState));
+    } catch (e) {}
+}
+
+function saveV2Cloud() {
+    saveLocalCache();
+    if (db) {
+        db.ref(V2_PATH).set(v2State);
+    }
+}
+
+function saveAbuFahadCloud() {
+    saveLocalCache();
+    if (db) {
+        db.ref(AF_PATH).set(abuFahadState);
+    }
+}
+
+function applyV2Cloud(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    v2State.products = Array.isArray(payload.products) && payload.products.length ? payload.products : v2State.products;
+    v2State.initialBalances = payload.initialBalances || { cash: 0, bank: 0 };
+    v2State.salesData = Array.isArray(payload.salesData) ? payload.salesData : [];
+    v2State.jardData = Array.isArray(payload.jardData) ? payload.jardData : [];
+    v2State.stockData = Array.isArray(payload.stockData) ? payload.stockData : [];
+    v2State.transfers = Array.isArray(payload.transfers) ? payload.transfers : [];
+    v2State.notes = Array.isArray(payload.notes) ? payload.notes : [];
+}
+
+function renderActivePage() {
+    renderDashboardSummary();
+    renderV2Sales();
+    renderV2JardInputs();
+    renderV2JardTable();
+    renderV2StockInputs();
+    renderV2StockTable();
+    renderV2LiveStockSummary();
+    renderV2ProductsList();
+    renderV2Notes();
+    renderAbuFahadTable();
+    renderV2AdminReport();
+}
+
+// -------------------------------------------------------------
+// لوحة التحكم الرئيسية
+// -------------------------------------------------------------
+function renderDashboardSummary() {
+    const today = new Date().toISOString().split('T')[0];
+    const todaySales = v2State.salesData
+        .filter(s => !s.deleted && s.date === today)
+        .reduce((sum, s) => sum + (parseFloat(s.total) || 0), 0);
+    
+    const headSales = document.getElementById('header-today-sales');
+    if (headSales) headSales.innerText = todaySales.toFixed(2) + ' ر.س';
+}
+
+// -------------------------------------------------------------
+// قسم 1: المبيعات والمصروفات اليومية
+// -------------------------------------------------------------
+function addV2SaleRow() {
+    const date = document.getElementById('v2_s_date').value;
+    if (!date) return alert('حدد التاريخ أولاً!');
+
+    const cash = parseFloat(document.getElementById('v2_s_cash').value) || 0;
+    const card = parseFloat(document.getElementById('v2_s_card').value) || 0;
+    const transfer = parseFloat(document.getElementById('v2_s_transfer').value) || 0;
+    const debt = parseFloat(document.getElementById('v2_s_debt').value) || 0;
+    const expCash = parseFloat(document.getElementById('v2_s_expCash').value) || 0;
+    const expCard = parseFloat(document.getElementById('v2_s_expCard').value) || 0;
+    const expCashNote = (document.getElementById('v2_s_expCashNote').value || '').trim();
+    const expCardNote = (document.getElementById('v2_s_expCardNote').value || '').trim();
+
+    const total = +(cash + card + transfer + debt).toFixed(2);
+
+    const row = {
+        id: Date.now(),
+        date,
+        cash,
+        card,
+        transfer,
+        debt,
+        debtStatus: debt > 0 ? 'unpaid' : 'none',
+        expCash,
+        expCard,
+        expCashNote,
+        expCardNote,
+        total,
+        deleted: false
+    };
+
+    v2State.salesData.unshift(row);
+
+    ['v2_s_cash', 'v2_s_card', 'v2_s_transfer', 'v2_s_debt', 'v2_s_expCash', 'v2_s_expCard', 'v2_s_expCashNote', 'v2_s_expCardNote'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+
+    saveV2Cloud();
+    renderV2Sales();
+    renderDashboardSummary();
+}
+
+function renderV2Sales() {
+    const tbody = document.getElementById('v2-sales-tbody');
+    if (!tbody) return;
+
+    const list = v2State.salesData.filter(s => !s.deleted);
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 italic">لا توجد مبيعات مسجلة حتى الآن</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = list.map(s => {
+        let debtBadge = '<span class="text-gray-400">0.00</span>';
+        if (s.debt > 0) {
+            if (s.debtStatus === 'paid_cash') {
+                debtBadge = '<span onclick="openDebtModal(' + s.id + ')" class="inline-flex items-center gap-1 debt-paid-cash px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer" title="مسدد كاش - انقر لتغيير الحالة">🟢 ' + s.debt.toFixed(2) + ' (مسدد كاش)</span>';
+            } else if (s.debtStatus === 'paid_bank') {
+                debtBadge = '<span onclick="openDebtModal(' + s.id + ')" class="inline-flex items-center gap-1 debt-paid-bank px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer" title="مسدد شبكة/بنك - انقر لتغيير الحالة">🔵 ' + s.debt.toFixed(2) + ' (مسدد بنك)</span>';
+            } else {
+                debtBadge = '<span onclick="openDebtModal(' + s.id + ')" class="inline-flex items-center gap-1 debt-unpaid px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer animate-pulse" title="غير مسدد - انقر لتسجيل السداد">🔴 ' + s.debt.toFixed(2) + ' (غير مسدد)</span>';
             }
         }
 
-        // دوال الصندوق (Cash)
-        function liveCalculate() {
-            const prev = parseFloat(document.getElementById('c_prev').value) || 0;
-            const sales = parseFloat(document.getElementById('c_sales').value) || 0;
-            const exp = parseFloat(document.getElementById('c_exp').value) || 0;
-            document.getElementById('live-total').innerText = (prev + sales - exp).toFixed(2);
-        }
+        const expCashHtml = s.expCashNote 
+            ? '<span class="has-note font-bold text-red-600 underline decoration-dashed" data-note="' + s.expCashNote + '">' + s.expCash.toFixed(2) + ' 📝</span>'
+            : '<span class="text-red-600 font-bold">' + (s.expCash ? s.expCash.toFixed(2) : '0.00') + '</span>';
 
-        function addCashRow() {
-            const date = document.getElementById('c_date').value;
-            if(!date) return alert("حدد التاريخ!");
-            const prev = parseFloat(document.getElementById('c_prev').value) || 0;
-            const sales = parseFloat(document.getElementById('c_sales').value) || 0;
-            const exp = parseFloat(document.getElementById('c_exp').value) || 0;
-            const total = prev + sales - exp;
-            
-            cashData.unshift({ id: Date.now(), date, prev, sales, exp, total, deleted: false });
-            lastCashBalance = total;
-            saveData();
-            renderCashTable();
-            document.getElementById('c_prev').value = total;
-            ['c_sales', 'c_exp'].forEach(id => document.getElementById(id).value = "");
-        }
+        const expCardHtml = s.expCardNote
+            ? '<span class="has-note font-bold text-red-600 underline decoration-dashed" data-note="' + s.expCardNote + '">' + s.expCard.toFixed(2) + ' 📝</span>'
+            : '<span class="text-red-600 font-bold">' + (s.expCard ? s.expCard.toFixed(2) : '0.00') + '</span>';
 
-        function renderCashTable() {
-            const tbody = document.getElementById('cash-tbody');
-            if(!tbody) return;
-            tbody.innerHTML = cashData.map(row => `
-                <tr class="hover:bg-amber-50 border-b ${row.deleted ? 'is-deleted' : ''}">
-                    <td class="p-4 border">${row.date}</td>
-                    <td class="p-4 border">${row.sales}</td>
-                    <td class="p-4 border text-red-600">${row.exp}</td>
-                    <td class="p-4 border bg-amber-50">${row.prev}</td>
-                    <td class="p-4 border bg-amber-900 text-white">${row.total}</td>
-                    <td class="p-4 border no-export"><button onclick="deleteItem('cash', ${row.id})" class="text-red-400">×</button></td>
-                </tr>`).join('');
+        return '<tr class="hover:bg-amber-50/40 transition-colors">' +
+            '<td class="p-3 border-r font-bold">' + s.date + '</td>' +
+            '<td class="p-3 border-r">' + (s.cash ? s.cash.toFixed(2) : '0.00') + '</td>' +
+            '<td class="p-3 border-r">' + (s.card ? s.card.toFixed(2) : '0.00') + '</td>' +
+            '<td class="p-3 border-r text-green-700">' + (s.transfer ? s.transfer.toFixed(2) : '0.00') + '</td>' +
+            '<td class="p-3 border-r bg-amber-50/30">' + debtBadge + '</td>' +
+            '<td class="p-3 border-r font-black text-roast-900 bg-amber-100/30">' + s.total.toFixed(2) + '</td>' +
+            '<td class="p-3 border-r">' + expCashHtml + '</td>' +
+            '<td class="p-3 border-r">' + expCardHtml + '</td>' +
+            '<td class="p-3 no-export">' +
+                '<button onclick="deleteV2SaleRow(' + s.id + ')" class="text-red-400 hover:text-red-600 font-bold px-2 py-1 rounded">×</button>' +
+            '</td>' +
+        '</tr>';
+    }).join('');
+}
+
+function deleteV2SaleRow(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا الصف؟')) return;
+    const item = v2State.salesData.find(s => s.id === id);
+    if (item) {
+        item.deleted = true;
+        saveV2Cloud();
+        renderV2Sales();
+        renderDashboardSummary();
+        renderV2AdminReport();
+    }
+}
+
+function openDebtModal(rowId) {
+    document.getElementById('debt-active-row-id').value = rowId;
+    document.getElementById('debt-modal').style.display = 'flex';
+}
+
+function closeDebtModal() {
+    document.getElementById('debt-modal').style.display = 'none';
+}
+
+function applyDebtStatus(status) {
+    const rowId = parseInt(document.getElementById('debt-active-row-id').value);
+    const row = v2State.salesData.find(s => s.id === rowId);
+    if (row) {
+        row.debtStatus = status;
+        saveV2Cloud();
+        renderV2Sales();
+        renderV2AdminReport();
+    }
+    closeDebtModal();
+}
+
+// -------------------------------------------------------------
+// قسم 2: مبيعات الأصناف (الجرد)
+// -------------------------------------------------------------
+function renderV2JardInputs() {
+    const container = document.getElementById('v2-jard-dynamic-inputs');
+    if (!container) return;
+    container.innerHTML = v2State.products.map(p => {
+        return '<div class="border-r-2 border-roast-200 pr-2 pl-1">' +
+            '<span class="text-[11px] font-bold block mb-1 text-roast-900">' + p.name + '</span>' +
+            '<div class="flex gap-1">' +
+                '<input type="number" placeholder="كيلو" class="v2-jard-input w-14 p-1.5 text-xs border rounded-lg text-center" data-pid="' + p.id + '" data-type="kg">' +
+                '<input type="number" placeholder="ربع" class="v2-jard-input w-14 p-1.5 text-xs border rounded-lg text-center bg-amber-50" data-pid="' + p.id + '" data-type="r">' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function saveV2JardRow() {
+    const date = document.getElementById('v2_j_date').value;
+    const tools = parseFloat(document.getElementById('v2_j_tools').value) || 0;
+    if (!date) return alert('حدد التاريخ!');
+
+    const items = {};
+    document.querySelectorAll('.v2-jard-input').forEach(input => {
+        const pid = input.dataset.pid;
+        const type = input.dataset.type;
+        if (!items[pid]) items[pid] = { kg: 0, r: 0 };
+        items[pid][type] = parseFloat(input.value) || 0;
+        input.value = '';
+    });
+
+    document.getElementById('v2_j_tools').value = '';
+
+    v2State.jardData.unshift({
+        id: Date.now(),
+        date,
+        tools,
+        items,
+        deleted: false
+    });
+
+    saveV2Cloud();
+    renderV2JardTable();
+    renderV2LiveStockSummary();
+}
+
+function renderV2JardTable() {
+    const thead = document.getElementById('v2-jard-thead');
+    const tbody = document.getElementById('v2-jard-tbody');
+    if (!thead || !tbody) return;
+
+    let r1 = '<tr><th rowspan="2" class="p-3 border-r border-roast-800">التاريخ</th><th rowspan="2" class="p-3 border-r border-roast-800">أدوات (ر.س)</th>';
+    let r2 = '<tr>';
+    v2State.products.forEach(p => {
+        r1 += '<th colspan="2" class="p-2 border-r border-roast-800 bg-roast-800">' + p.name + '</th>';
+        r2 += '<th class="p-1 border-r border-roast-800 bg-roast-700 w-14 text-[11px]">كيلو</th>' +
+              '<th class="p-1 border-r border-roast-800 bg-roast-600 w-14 text-[11px]">ربع</th>';
+    });
+    r1 += '<th rowspan="2" class="p-3 no-export">إجراء</th></tr>';
+    r2 += '</tr>';
+    thead.innerHTML = r1 + r2;
+
+    const list = v2State.jardData.filter(j => !j.deleted);
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="' + (v2State.products.length * 2 + 3) + '" class="p-6 text-center text-gray-400 italic">لا توجد مبيعات أصناف مسجلة حتى الآن</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = list.map(row => {
+        let cols = '';
+        v2State.products.forEach(p => {
+            const item = row.items ? row.items[p.id] : null;
+            const kg = item ? (item.kg || 0) : 0;
+            const r = item ? (item.r || 0) : 0;
+            cols += '<td class="p-2 border-r font-bold">' + (kg || '-') + '</td><td class="p-2 border-r font-bold text-amber-900 bg-amber-50/40">' + (r || '-') + '</td>';
+        });
+
+        return '<tr class="hover:bg-amber-50/40">' +
+            '<td class="p-2 border-r font-bold">' + row.date + '</td>' +
+            '<td class="p-2 border-r text-roast-900 font-bold">' + (row.tools ? row.tools.toFixed(2) : '0.00') + '</td>' +
+            cols +
+            '<td class="p-2 no-export"><button onclick="deleteV2JardRow(' + row.id + ')" class="text-red-400 hover:text-red-600 font-bold px-2">×</button></td>' +
+        '</tr>';
+    }).join('');
+}
+
+function deleteV2JardRow(id) {
+    if (!confirm('حذف هذا السطر؟')) return;
+    const item = v2State.jardData.find(x => x.id === id);
+    if (item) {
+        item.deleted = true;
+        saveV2Cloud();
+        renderV2JardTable();
+        renderV2LiveStockSummary();
+    }
+}
+
+// -------------------------------------------------------------
+// قسم 3: المخزون والمستودع
+// -------------------------------------------------------------
+function renderV2StockInputs() {
+    const container = document.getElementById('v2-stock-dynamic-inputs');
+    if (!container) return;
+    container.innerHTML = v2State.products.map(p => {
+        return '<div class="border-r-2 border-blue-100 pr-2 pl-1">' +
+            '<span class="text-[11px] font-bold block mb-1 text-blue-900">' + p.name + '</span>' +
+            '<div class="flex gap-1">' +
+                '<input type="number" placeholder="كيلو" class="v2-stock-input w-12 p-1.5 text-xs border rounded-lg text-center" data-pid="' + p.id + '" data-type="kg">' +
+                '<input type="number" placeholder="ربع" class="v2-stock-input w-12 p-1.5 text-xs border rounded-lg text-center bg-blue-50" data-pid="' + p.id + '" data-type="r">' +
+                '<input type="number" placeholder="متبقي جرام" class="v2-stock-input w-16 p-1.5 text-xs border rounded-lg text-center bg-red-50" data-pid="' + p.id + '" data-type="m">' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function saveV2StockRow() {
+    const date = document.getElementById('v2_stock_date').value;
+    if (!date) return alert('حدد التاريخ!');
+
+    const items = {};
+    document.querySelectorAll('.v2-stock-input').forEach(input => {
+        const pid = input.dataset.pid;
+        const type = input.dataset.type;
+        if (!items[pid]) items[pid] = { kg: 0, r: 0, m: 0 };
+        items[pid][type] = parseFloat(input.value) || 0;
+        input.value = '';
+    });
+
+    v2State.stockData.unshift({
+        id: Date.now(),
+        date,
+        items,
+        deleted: false
+    });
+
+    saveV2Cloud();
+    renderV2StockTable();
+    renderV2LiveStockSummary();
+}
+
+function renderV2StockTable() {
+    const thead = document.getElementById('v2-stock-thead');
+    const tbody = document.getElementById('v2-stock-tbody');
+    if (!thead || !tbody) return;
+
+    let r1 = '<tr><th rowspan="2" class="p-3 border-r border-blue-700">التاريخ</th>';
+    let r2 = '<tr>';
+    v2State.products.forEach(p => {
+        r1 += '<th colspan="3" class="p-2 border-r border-blue-700 bg-blue-800">' + p.name + '</th>';
+        r2 += '<th class="p-1 border-r border-blue-700 bg-blue-700 w-12 text-[10px]">كيلو</th>' +
+              '<th class="p-1 border-r border-blue-700 bg-blue-600 w-12 text-[10px]">ربع</th>' +
+              '<th class="p-1 border-r border-blue-700 bg-red-100 text-red-800 w-14 text-[10px]">متبقي (جرام)</th>';
+    });
+    r1 += '<th rowspan="2" class="p-3 no-export">إجراء</th></tr>';
+    r2 += '</tr>';
+    thead.innerHTML = r1 + r2;
+
+    const list = v2State.stockData.filter(s => !s.deleted);
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="' + (v2State.products.length * 3 + 2) + '" class="p-6 text-center text-gray-400 italic">لا توجد حركات مخزون مسجلة حتى الآن</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = list.map(row => {
+        let cols = '';
+        v2State.products.forEach(p => {
+            const item = row.items ? row.items[p.id] : null;
+            const kg = item ? item.kg : 0;
+            const r = item ? item.r : 0;
+            const m = item ? item.m : 0;
+            cols += '<td class="p-2 border-r font-bold">' + (kg || '-') + '</td><td class="p-2 border-r font-bold">' + (r || '-') + '</td><td class="p-2 border-r text-red-700 font-bold bg-red-50/40">' + (m || '-') + '</td>';
+        });
+        return '<tr class="hover:bg-blue-50/40">' +
+            '<td class="p-2 border-r font-bold">' + row.date + '</td>' +
+            cols +
+            '<td class="p-2 no-export"><button onclick="deleteV2StockRow(' + row.id + ')" class="text-red-400 hover:text-red-600 font-bold px-2">×</button></td>' +
+        '</tr>';
+    }).join('');
+}
+
+function deleteV2StockRow(id) {
+    if (!confirm('حذف هذا السطر؟')) return;
+    const item = v2State.stockData.find(x => x.id === id);
+    if (item) {
+        item.deleted = true;
+        saveV2Cloud();
+        renderV2StockTable();
+        renderV2LiveStockSummary();
+    }
+}
+
+function renderV2LiveStockSummary() {
+    const container = document.getElementById('v2-stock-live-summary');
+    if (!container) return;
+
+    container.innerHTML = v2State.products.map(p => {
+        let totalStockQuarters = 0;
+        let lastM = 0;
+        v2State.stockData.forEach(row => {
+            if (row.deleted || !row.items || !row.items[p.id]) return;
+            const item = row.items[p.id];
+            totalStockQuarters += ((parseFloat(item.kg) || 0) * 4) + (parseFloat(item.r) || 0);
+            if (item.m) lastM = item.m;
+        });
+
+        let totalSoldQuarters = 0;
+        v2State.jardData.forEach(row => {
+            if (row.deleted || !row.items || !row.items[p.id]) return;
+            const item = row.items[p.id];
+            totalSoldQuarters += ((parseFloat(item.kg) || 0) * 4) + (parseFloat(item.r) || 0);
+        });
+
+        const netQuarters = totalStockQuarters - totalSoldQuarters;
+        const netKg = Math.floor(netQuarters / 4);
+        const remQ = netQuarters % 4;
+
+        return '<div class="bg-blue-50/60 p-3.5 rounded-2xl border border-blue-100 text-right">' +
+            '<div class="text-xs font-black text-blue-950 mb-2 border-b border-blue-200 pb-1">' + p.name + '</div>' +
+            '<div class="text-xs text-gray-700 flex justify-between mb-1">' +
+                '<span>كيلو:</span>' +
+                '<b class="text-blue-900">' + (netKg >= 0 ? netKg : 0) + '</b>' +
+            '</div>' +
+            '<div class="text-xs text-gray-700 flex justify-between mb-1">' +
+                '<span>أرباع:</span>' +
+                '<b class="text-blue-900">' + (remQ >= 0 ? remQ : 0) + '</b>' +
+            '</div>' +
+            '<div class="text-[10px] text-gray-500 flex justify-between pt-1 border-t border-blue-100">' +
+                '<span>متبقي جرام:</span>' +
+                '<b class="text-red-700">' + (lastM || 0) + '</b>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+// -------------------------------------------------------------
+// قسم 4: إعداد الأصناف
+// -------------------------------------------------------------
+function addV2Product() {
+    const input = document.getElementById('v2-new-product-name');
+    const name = (input.value || '').trim();
+    if (!name) return;
+
+    const id = 'prod_' + Date.now();
+    v2State.products.push({ id, name });
+    input.value = '';
+
+    saveV2Cloud();
+    renderV2ProductsList();
+    renderV2JardInputs();
+    renderV2JardTable();
+    renderV2StockInputs();
+    renderV2StockTable();
+    renderV2LiveStockSummary();
+}
+
+function removeV2Product(id) {
+    if (!confirm('هل أنت متأكد من إزالة هذا الصنف من القائمة؟ (ستبقى بياناته القديمة محفوظة دون تلف)')) return;
+    v2State.products = v2State.products.filter(p => p.id !== id);
+    saveV2Cloud();
+    renderV2ProductsList();
+    renderV2JardInputs();
+    renderV2JardTable();
+    renderV2StockInputs();
+    renderV2StockTable();
+    renderV2LiveStockSummary();
+}
+
+function renderV2ProductsList() {
+    const list = document.getElementById('v2-products-list');
+    if (!list) return;
+    list.innerHTML = v2State.products.map(p => {
+        return '<div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-200">' +
+            '<span class="font-bold text-roast-900 text-sm">☕ ' + p.name + '</span>' +
+            '<button onclick="removeV2Product(\'' + p.id + '\')" class="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 transition-all">' +
+                'حذف' +
+            '</button>' +
+        '</div>';
+    }).join('');
+}
+
+// -------------------------------------------------------------
+// قسم 5: الملاحظات
+// -------------------------------------------------------------
+function addV2Note() {
+    const text = (document.getElementById('v2-note-text').value || '').trim();
+    if (!text) return;
+
+    const note = {
+        id: Date.now(),
+        text,
+        date: new Date().toLocaleString('ar-SA'),
+        deleted: false
+    };
+
+    v2State.notes.unshift(note);
+    document.getElementById('v2-note-text').value = '';
+    saveV2Cloud();
+    renderV2Notes();
+}
+
+function renderV2Notes() {
+    const container = document.getElementById('v2-notes-container');
+    if (!container) return;
+    const list = v2State.notes.filter(n => !n.deleted);
+    if (!list.length) {
+        container.innerHTML = '<div class="text-center text-gray-400 italic py-6">لا توجد ملاحظات مسجلة حالياً</div>';
+        return;
+    }
+
+    container.innerHTML = list.map(n => {
+        return '<div class="bg-white p-4 rounded-2xl shadow-sm border-r-4 border-emerald-600 border border-gray-100 flex justify-between items-start">' +
+            '<div>' +
+                '<p class="text-sm text-gray-800 mb-2 whitespace-pre-wrap">' + n.text + '</p>' +
+                '<span class="text-[11px] text-gray-400 font-medium">' + n.date + '</span>' +
+            '</div>' +
+            '<button onclick="deleteV2Note(' + n.id + ')" class="text-red-300 hover:text-red-500 font-bold text-sm px-2">×</button>' +
+        '</div>';
+    }).join('');
+}
+
+function deleteV2Note(id) {
+    const n = v2State.notes.find(x => x.id === id);
+    if (n) {
+        n.deleted = true;
+        saveV2Cloud();
+        renderV2Notes();
+    }
+}
+
+// -------------------------------------------------------------
+// قسم 6: بطاقة أبو فهد (خاص بالشبكة ومستقل برمز 3337)
+// -------------------------------------------------------------
+function openAbuFahadModal() {
+    document.getElementById('af-pin-input').value = '';
+    document.getElementById('af-pin-modal').style.display = 'flex';
+    setTimeout(() => document.getElementById('af-pin-input').focus(), 100);
+}
+
+function closeAbuFahadModal() {
+    document.getElementById('af-pin-modal').style.display = 'none';
+}
+
+function verifyAbuFahadPin() {
+    const pin = document.getElementById('af-pin-input').value;
+    if (pin === '3337') {
+        closeAbuFahadModal();
+        showV2Page('v2-abufahad-page');
+    } else {
+        alert('الرقم السري غير صحيح!');
+    }
+}
+
+function addAbuFahadRow() {
+    const amount = parseFloat(document.getElementById('af_amount').value);
+    const date = document.getElementById('af_date').value;
+    const note = (document.getElementById('af_note').value || '').trim();
+
+    if (isNaN(amount) || amount <= 0) return alert('أدخل مبلغ صحيح بالشبكة!');
+    if (!date) return alert('حدد التاريخ!');
+
+    if (!Array.isArray(abuFahadState.transfers)) abuFahadState.transfers = [];
+
+    const row = {
+        id: Date.now(),
+        amount,
+        date,
+        note: note || 'عملية شبكة أبو فهد',
+        time: new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }),
+        deleted: false
+    };
+
+    abuFahadState.transfers.unshift(row);
+    document.getElementById('af_amount').value = '';
+    document.getElementById('af_note').value = '';
+
+    saveAbuFahadCloud();
+    renderAbuFahadTable();
+}
+
+function renderAbuFahadTable() {
+    const tbody = document.getElementById('af-tbody');
+    const totalEl = document.getElementById('af-total-amount');
+    const countEl = document.getElementById('af-total-count');
+    if (!tbody) return;
+
+    const list = (abuFahadState.transfers || []).filter(t => !t.deleted);
+
+    const total = list.reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0);
+    if (totalEl) totalEl.innerText = total.toFixed(2);
+    if (countEl) countEl.innerText = list.length;
+
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400 italic">لا توجد عمليات شبكة مسجلة لأبو فهد</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = list.map(t => {
+        return '<tr class="hover:bg-amber-50/40">' +
+            '<td class="p-3 border-r font-bold">' + t.date + '</td>' +
+            '<td class="p-3 border-r font-black text-amber-950">' + t.amount.toFixed(2) + '</td>' +
+            '<td class="p-3 border-r text-gray-600">' + t.note + '</td>' +
+            '<td class="p-3 border-r text-xs text-gray-400">' + (t.time || '-') + '</td>' +
+            '<td class="p-3 no-export"><button onclick="deleteAbuFahadRow(' + t.id + ')" class="text-red-400 hover:text-red-600 font-bold px-2">×</button></td>' +
+        '</tr>';
+    }).join('');
+}
+
+function deleteAbuFahadRow(id) {
+    if (!confirm('حذف هذه العملية؟')) return;
+    const item = (abuFahadState.transfers || []).find(x => x.id === id);
+    if (item) {
+        item.deleted = true;
+        saveAbuFahadCloud();
+        renderAbuFahadTable();
+    }
+}
+
+function exportAbuFahadExcel() {
+    const table = document.getElementById('af-table');
+    const wb = XLSX.utils.table_to_book(table, { sheet: "عمليات_أبو_فهد" });
+    XLSX.writeFile(wb, "شبكة_أبو_فهد_" + new Date().toISOString().split('T')[0] + ".xlsx");
+}
+
+// -------------------------------------------------------------
+// قسم 7: لوحة الإدارة الشاملة (حل مشكلة السالب)
+// -------------------------------------------------------------
+function openV2AdminModal() {
+    document.getElementById('admin-pin-input').value = '';
+    document.getElementById('admin-pin-modal').style.display = 'flex';
+    setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+}
+
+function closeAdminPinModal() {
+    document.getElementById('admin-pin-modal').style.display = 'none';
+}
+
+function verifyAdminPin() {
+    const pin = document.getElementById('admin-pin-input').value;
+    if (pin === '1054') {
+        closeAdminPinModal();
+        showV2Page('v2-admin-page');
+    } else {
+        alert('الرقم السري غير صحيح!');
+    }
+}
+
+function saveInitialBalances() {
+    const cash = parseFloat(document.getElementById('init_cash').value) || 0;
+    const bank = parseFloat(document.getElementById('init_bank').value) || 0;
+
+    v2State.initialBalances = { cash, bank };
+    saveV2Cloud();
+    renderV2AdminReport();
+    alert('تم حفظ الأرصدة الافتتاحية بنجاح!');
+}
+
+function renderV2AdminReport() {
+    const initCashEl = document.getElementById('init_cash');
+    const initBankEl = document.getElementById('init_bank');
+    const initCash = v2State.initialBalances ? (parseFloat(v2State.initialBalances.cash) || 0) : 0;
+    const initBank = v2State.initialBalances ? (parseFloat(v2State.initialBalances.bank) || 0) : 0;
+
+    if (initCashEl && document.activeElement !== initCashEl) initCashEl.value = initCash;
+    if (initBankEl && document.activeElement !== initBankEl) initBankEl.value = initBank;
+
+    let totalSales = 0;
+    let salesCash = 0;
+    let salesCard = 0;
+    let salesTransfer = 0;
+    let totalDebt = 0;
+    let paidDebtCash = 0;
+    let paidDebtBank = 0;
+    let unpaidDebt = 0;
+
+    let expCash = 0;
+    let expCard = 0;
+
+    (v2State.salesData || []).forEach(s => {
+        if (s.deleted) return;
+        const c = parseFloat(s.cash) || 0;
+        const crd = parseFloat(s.card) || 0;
+        const tr = parseFloat(s.transfer) || 0;
+        const d = parseFloat(s.debt) || 0;
+        const ec = parseFloat(s.expCash) || 0;
+        const ecd = parseFloat(s.expCard) || 0;
+
+        salesCash += c;
+        salesCard += crd;
+        salesTransfer += tr;
+        totalDebt += d;
+        expCash += ec;
+        expCard += ecd;
+
+        if (d > 0) {
+            if (s.debtStatus === 'paid_cash') paidDebtCash += d;
+            else if (s.debtStatus === 'paid_bank') paidDebtBank += d;
+            else unpaidDebt += d;
         }
+    });
+
+    totalSales = salesCash + salesCard + salesTransfer + totalDebt;
+    const totalExp = expCash + expCard;
+    const netIncome = totalSales - totalExp;
+
+    let transferCashDelta = 0;
+    let transferBankDelta = 0;
+    (v2State.transfers || []).forEach(t => {
+        if (t.deleted) return;
+        const a = parseFloat(t.amount) || 0;
+        if (t.direction === 'cashToBank') {
+            transferCashDelta -= a;
+            transferBankDelta += a;
+        } else if (t.direction === 'bankToCash') {
+            transferBankDelta -= a;
+            transferCashDelta += a;
+        }
+    });
+
+    const liveCash = initCash + salesCash + paidDebtCash - expCash + transferCashDelta;
+    const liveBank = initBank + salesCard + salesTransfer + paidDebtBank - expCard + transferBankDelta;
+    const totalLiquidity = liveCash + liveBank;
+
+    document.getElementById('v2-live-cash').innerText = liveCash.toFixed(2);
+    document.getElementById('v2-live-bank').innerText = liveBank.toFixed(2);
+    document.getElementById('v2-live-total-liquidity').innerText = totalLiquidity.toFixed(2);
+
+    document.getElementById('v2-sub-init-cash').innerText = initCash.toFixed(2);
+    document.getElementById('v2-sub-sales-cash').innerText = '+' + (salesCash + paidDebtCash).toFixed(2);
+    document.getElementById('v2-sub-exp-cash').innerText = '-' + expCash.toFixed(2);
+
+    document.getElementById('v2-sub-init-bank').innerText = initBank.toFixed(2);
+    document.getElementById('v2-sub-sales-bank').innerText = '+' + (salesCard + salesTransfer + paidDebtBank).toFixed(2);
+    document.getElementById('v2-sub-exp-card').innerText = '-' + expCard.toFixed(2);
+
+    document.getElementById('v2-stat-total-sales').innerText = totalSales.toFixed(2);
+    document.getElementById('v2-stat-total-exp').innerText = totalExp.toFixed(2);
+    document.getElementById('v2-stat-net-income').innerText = netIncome.toFixed(2);
+    document.getElementById('v2-stat-unpaid-debt').innerText = unpaidDebt.toFixed(2);
+
+    renderV2TransfersList();
+}
+
+function openV2TransferModal() {
+    document.getElementById('v2_tr_amount').value = '';
+    document.getElementById('v2_tr_note').value = '';
+    document.getElementById('v2_tr_date').value = new Date().toISOString().split('T')[0];
+    setTransferDir('cashToBank');
+    document.getElementById('transfer-modal').style.display = 'flex';
+}
+
+function closeV2TransferModal() {
+    document.getElementById('transfer-modal').style.display = 'none';
+}
+
+function setTransferDir(dir) {
+    transferDirection = dir;
+    const ctb = document.getElementById('dir-cashToBank');
+    const btc = document.getElementById('dir-bankToCash');
+    if (dir === 'cashToBank') {
+        ctb.className = 'p-2.5 rounded-xl border-2 border-amber-600 bg-amber-50 text-amber-900';
+        btc.className = 'p-2.5 rounded-xl border border-gray-200 bg-white text-gray-700';
+    } else {
+        btc.className = 'p-2.5 rounded-xl border-2 border-amber-600 bg-amber-50 text-amber-900';
+        ctb.className = 'p-2.5 rounded-xl border border-gray-200 bg-white text-gray-700';
+    }
+}
+
+function saveV2Transfer() {
+    const amount = parseFloat(document.getElementById('v2_tr_amount').value);
+    const date = document.getElementById('v2_tr_date').value;
+    const note = (document.getElementById('v2_tr_note').value || '').trim();
+
+    if (isNaN(amount) || amount <= 0) return alert('أدخل مبلغاً صحيحاً!');
+    if (!date) return alert('حدد التاريخ!');
+
+    v2State.transfers.unshift({
+        id: Date.now(),
+        direction: transferDirection,
+        amount,
+        date,
+        note: note || (transferDirection === 'cashToBank' ? 'إيداع من الصندوق للبنك' : 'سحب من البنك للصندوق'),
+        deleted: false
+    });
+
+    saveV2Cloud();
+    renderV2AdminReport();
+    closeV2TransferModal();
+}
+
+function renderV2TransfersList() {
+    const container = document.getElementById('v2-transfers-container');
+    if (!container) return;
+    const list = (v2State.transfers || []).filter(t => !t.deleted);
+    if (!list.length) {
+        container.innerHTML = '<div class="text-center text-gray-400 italic text-xs py-4">لا توجد عمليات تحويل أموال حتى الآن</div>';
+        return;
+    }
+
+    container.innerHTML = list.map(t => {
+        const dirLabel = t.direction === 'cashToBank' ? 'من الصندوق إلى البنك (إيداع)' : 'من البنك إلى الصندوق (سحب)';
+        return '<div class="bg-gray-50 p-3 rounded-xl border flex justify-between items-center text-xs">' +
+            '<div>' +
+                '<div class="font-bold text-roast-900 mb-1">' + dirLabel + ' — <span class="text-amber-800">' + t.amount.toFixed(2) + ' ر.س</span></div>' +
+                '<div class="text-gray-500">' + t.date + ' | ' + t.note + '</div>' +
+            '</div>' +
+            '<button onclick="deleteV2Transfer(' + t.id + ')" class="text-red-400 hover:text-red-600 font-bold px-2">×</button>' +
+        '</div>';
+    }).join('');
+}
+
+function deleteV2Transfer(id) {
+    if (!confirm('حذف هذا التحويل؟')) return;
+    const t = v2State.transfers.find(x => x.id === id);
+    if (t) {
+        t.deleted = true;
+        saveV2Cloud();
+        renderV2AdminReport();
+    }
+}
+
+function archiveAndResetV2() {
+    const pass = prompt('أدخل الرقم السري لتأكيد الأرشفة والتصفير:');
+    if (pass !== '1054') return alert('الرقم السري غير صحيح!');
+
+    if (!confirm('سيتم أولاً تنزيل ملف Excel يحتوي على كامل السجلات السابقة، ثم تصفير الدورة المالية الجديدة. هل توافق؟')) return;
+
+    exportComprehensiveArchive();
+
+    v2State.salesData = [];
+    v2State.jardData = [];
+    v2State.stockData = [];
+    v2State.transfers = [];
+    v2State.notes = [];
+
+    saveV2Cloud();
+    alert('تمت الأرشفة وتصفير الدورة بنجاح!');
+    location.reload();
+}
+
+function exportComprehensiveArchive() {
+    const wb = XLSX.utils.book_new();
+
+    const salesRows = v2State.salesData.filter(s => !s.deleted).map(s => ({
+        'التاريخ': s.date,
+        'كاش': s.cash,
+        'شبكة': s.card,
+        'تحويل': s.transfer,
+        'الآجل': s.debt,
+        'حالة الآجل': s.debtStatus,
+        'إجمالي المبيعات': s.total,
+        'مصروف كاش': s.expCash,
+        'بيان مصروف كاش': s.expCashNote,
+        'مصروف شبكة': s.expCard,
+        'بيان مصروف شبكة': s.expCardNote
+    }));
+    const wsSales = XLSX.utils.json_to_sheet(salesRows);
+    XLSX.utils.book_append_sheet(wb, wsSales, "المبيعات");
+
+    const trRows = v2State.transfers.filter(t => !t.deleted).map(t => ({
+        'التاريخ': t.date,
+        'الاتجاه': t.direction,
+        'المبلغ': t.amount,
+        'البيان': t.note
+    }));
+    const wsTr = XLSX.utils.json_to_sheet(trRows);
+    XLSX.utils.book_append_sheet(wb, wsTr, "تحويلات_الأموال");
+
+    XLSX.writeFile(wb, "أرشيف_محمصة_صنف_الشامل_" + new Date().toISOString().split('T')[0] + ".xlsx");
+}
+
+function exportV2SalesExcel() {
+    const table = document.getElementById('v2-sales-table');
+    const wb = XLSX.utils.table_to_book(table, { sheet: "المبيعات_اليومية" });
+    XLSX.writeFile(wb, "المبيعات_اليومية_" + new Date().toISOString().split('T')[0] + ".xlsx");
+}
+
+function exportV2JardExcel() {
+    const table = document.getElementById('v2-jard-table');
+    const wb = XLSX.utils.table_to_book(table, { sheet: "مبيعات_الأصناف" });
+    XLSX.writeFile(wb, "مبيعات_الأصناف_" + new Date().toISOString().split('T')[0] + ".xlsx");
+}
+
+function exportV2StockExcel() {
+    const table = document.getElementById('v2-stock-table');
+    const wb = XLSX.utils.table_to_book(table, { sheet: "المخزون" });
+    XLSX.writeFile(wb, "المخزون_" + new Date().toISOString().split('T')[0] + ".xlsx");
+}
+
+window.onload = initApp;
+
     </script>
 </body>
-<script>
-// --- الكود أدناه لا يعدل أي كود آخر فقط يضيف الوظائف المطلوبة ---
-
-function initCreditCells() {
-    // نبحث عن جميع الجداول التي تحتوي العنوان آجل
-    const creditTables = Array.from(document.querySelectorAll('table')).filter(table => {
-        const ths = Array.from(table.querySelectorAll('th'));
-        return ths.some(th => th.textContent.trim().includes('آجل'));
-    });
-
-    creditTables.forEach(table => {
-        // اجلب رقم العمود الخاص بـ "آجل"
-        const ths = Array.from(table.querySelectorAll('th'));
-        const creditIndex = ths.findIndex(th => th.textContent.trim().includes('آجل'));
-        if (creditIndex === -1) return;
-
-        // مر على جميع الصفوف (tr) في tbody أو كل الصفوف ماعدا رأس الجدول
-        const rows = Array.from(table.querySelectorAll('tbody tr')).length > 0
-            ? Array.from(table.querySelectorAll('tbody tr'))
-            : Array.from(table.querySelectorAll('tr')).filter((tr, i) => i !== 0);
-
-        rows.forEach(row => {
-            const tds = row.querySelectorAll('td');
-            if (tds.length <= creditIndex) return;
-
-            const cell = tds[creditIndex];
-            cell.classList.add('credit-cell');
-            cell.style.cursor = 'pointer';
-
-            // التأكد من أن اللون يعكس حالة السداد الخاصة بالخلية
-            // إذا لم تكن الخلية محددة بـ data-status نعتبرها افتراضيًا "غير مسددة" (حمراء)
-            let paidStatus;
-            if (cell.dataset.status === 'paid') {
-                paidStatus = 'paid';
-            } else if (cell.dataset.status === 'unpaid') {
-                paidStatus = 'unpaid';
-            } else {
-                paidStatus = 'unpaid';
-                cell.dataset.status = paidStatus;
-            }
-            cell.style.color = paidStatus === 'paid' ? 'green' : 'red';
-
-            // لا نكرر ربط الحدث إذا تم استدعاء init أكثر من مرة
-            if (cell.dataset.creditBound === '1') return;
-            cell.dataset.creditBound = '1';
-
-            cell.addEventListener('click', function(e) {
-                // تلافي فتح أكثر من قائمة خيارات
-                if (document.body.querySelector('.credit-action-menu')) return;
-
-                // أنشئ قائمة خيارات عائمة
-                const menu = document.createElement('div');
-                menu.className = 'credit-action-menu';
-                menu.style.position = 'absolute';
-                menu.style.zIndex = 9999;
-                menu.style.background = '#fff';
-                menu.style.border = '1px solid #ddd';
-                menu.style.borderRadius = '10px';
-                menu.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
-                menu.style.padding = '7px 0';
-                menu.style.minWidth = '120px';
-
-                // الزرين
-                const paidBtn = document.createElement('button');
-                paidBtn.textContent = 'تم السداد';
-                paidBtn.style.display = 'block';
-                paidBtn.style.width = '100%';
-                paidBtn.style.background = 'transparent';
-                paidBtn.style.border = 'none';
-                paidBtn.style.color = '#22c55e';
-                paidBtn.style.padding = '7px 16px';
-                paidBtn.style.textAlign = 'right';
-                paidBtn.style.fontSize = '15px';
-                paidBtn.style.cursor = 'pointer';
-                paidBtn.onmouseover = function(){this.style.background="#f6ffed";}
-                paidBtn.onmouseout = function(){this.style.background="transparent";}
-                paidBtn.onclick = function(ev){
-                    cell.style.color = 'green';
-                    cell.dataset.status = 'paid';
-                    menu.remove();
-                    ev.stopPropagation();
-                };
-
-                const unpaidBtn = document.createElement('button');
-                unpaidBtn.textContent = 'لم يتم';
-                unpaidBtn.style.display = 'block';
-                unpaidBtn.style.width = '100%';
-                unpaidBtn.style.background = 'transparent';
-                unpaidBtn.style.border = 'none';
-                unpaidBtn.style.color = '#ef4444';
-                unpaidBtn.style.padding = '7px 16px';
-                unpaidBtn.style.textAlign = 'right';
-                unpaidBtn.style.fontSize = '15px';
-                unpaidBtn.style.cursor = 'pointer';
-                unpaidBtn.onmouseover = function(){this.style.background="#fff1f1";}
-                unpaidBtn.onmouseout = function(){this.style.background="transparent";}
-                unpaidBtn.onclick = function(ev){
-                    cell.style.color = 'red';
-                    cell.dataset.status = 'unpaid';
-                    menu.remove();
-                    ev.stopPropagation();
-                };
-
-                menu.appendChild(paidBtn);
-                menu.appendChild(unpaidBtn);
-
-                // احسب موضع القائمة فوق الخلية
-                const rect = cell.getBoundingClientRect();
-                menu.style.position = 'fixed';
-                menu.style.top = (rect.bottom + 5) + 'px';
-                menu.style.right = (window.innerWidth - rect.right) + 'px';
-
-                document.body.appendChild(menu);
-
-                // عند الضغط خارج القائمة تغلق
-                function closeMenu(ev) {
-                    if (!menu.contains(ev.target) && ev.target !== cell) {
-                        menu.remove();
-                        document.removeEventListener('mousedown', closeMenu);
-                    }
-                }
-                setTimeout(()=>document.addEventListener('mousedown', closeMenu), 10);
-            });
-        });
-    });
-}
-
-// جدول المبيعات يتولد داخل window.onload و يتم تحديثه داخل renderSalesTable،
-// لذلك نضمن تطبيق منطق آجل بعد كل توليد/تحديث.
-window.addEventListener('load', initCreditCells);
-if (typeof renderSalesTable === 'function') {
-    const _renderSalesTable = renderSalesTable;
-    renderSalesTable = function(...args) {
-        const res = _renderSalesTable.apply(this, args);
-        initCreditCells();
-        return res;
-    };
-}
-</script>
 </html>
